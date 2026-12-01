@@ -13,6 +13,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Predicate;
 
 import static java.util.stream.Collectors.toList;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -102,5 +104,40 @@ public class MapStreamTest {
         Map<String, Integer> mapReversed = MapStream.of(map).inverseMapping().collect(Integer::sum);
         assertEquals(Integer.valueOf(4), mapReversed.get("John"));
         assertEquals(Integer.valueOf(2), mapReversed.get("Alice"));
+    }
+
+    @Test
+    public void testFilterKeys() {
+        Map<String, Integer> map = mapStream.filterKeys(key -> key.length() < 5).collect();
+
+        assertEquals(Collections.singletonMap("John", 1), map);
+    }
+
+    @Test
+    public void testFilterValues() {
+        Map<String, Integer> map = mapStream.filterValues(value -> value == 2).collect();
+
+        assertEquals(Collections.singletonMap("Alice", 2), map);
+    }
+
+    @Test
+    public void filterKeysAndFilterValuesAcceptPredicatesOfSupertypes() {
+        Predicate<Object> notNull = Objects::nonNull;
+        Predicate<Number> positive = number -> number.intValue() > 1;
+
+        Map<String, Integer> map = mapStream.filterKeys(notNull).filterValues(positive).collect();
+
+        assertEquals(Collections.singletonMap("Alice", 2), map);
+    }
+
+    @Test
+    public void filterKeysAndFilterValuesCanBeChainedWithOtherMapStreamOperations() {
+        Map<String, Integer> map = MapStream.of("a", 1, "bb", 2, "ccc", 3)
+                .filterKeys(key -> key.length() > 1)
+                .mapValues(value -> value * 10)
+                .filterValues(value -> value < 30)
+                .collect();
+
+        assertEquals(Collections.singletonMap("bb", 20), map);
     }
 }

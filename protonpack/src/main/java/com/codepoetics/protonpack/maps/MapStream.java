@@ -271,6 +271,26 @@ public interface MapStream<K extends @Nullable Object, V extends @Nullable Objec
         return new DefaultMapStream<>(map(e -> new SimpleImmutableEntry<>(e.getValue(), e.getKey())));
     }
 
+    /**
+     * Keeps only the entries whose key matches a predicate.
+     * @param predicate The predicate to test each key with.
+     * @return A MapStream of the entries whose keys match.
+     */
+    default MapStream<K, V> filterKeys(Predicate<? super K> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
+        return filter(e -> predicate.test(e.getKey()));
+    }
+
+    /**
+     * Keeps only the entries whose value matches a predicate.
+     * @param predicate The predicate to test each value with.
+     * @return A MapStream of the entries whose values match.
+     */
+    default MapStream<K, V> filterValues(Predicate<? super V> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
+        return filter(e -> predicate.test(e.getValue()));
+    }
+
     @Override
     MapStream<K, V> limit(long n);
 

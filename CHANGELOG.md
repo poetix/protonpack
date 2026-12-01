@@ -86,6 +86,8 @@ The JDK methods keep a parallel stream parallel.
 * `StreamUtils.interleaveBy`, which interleaves streams using a `ListSelector`. It fails with
   `IndexOutOfBoundsException` if the selector returns an index out of range, and with `IllegalStateException` if it
   returns the index of a stream that has run out.
+* `MapStream.filterKeys` and `MapStream.filterValues`, which keep the entries whose key or value matches a
+  predicate ([#49](https://github.com/poetix/protonpack/pull/49), from Marco Shimomoto).
 * Javadoc on the whole public API.
 
 ### Fixed
