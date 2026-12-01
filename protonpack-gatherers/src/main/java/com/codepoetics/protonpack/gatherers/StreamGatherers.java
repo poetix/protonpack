@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Gatherer;
@@ -38,8 +39,13 @@ import org.jspecify.annotations.Nullable;
  * {@link Stream#takeWhile}, {@link Stream#dropWhile} and {@link java.util.stream.Gatherers#windowFixed}.
  * Lists emitted by these gatherers are unmodifiable and may contain nulls.
  * <p>
- * A gatherer can also draw on a second source while it runs: {@code zipWith} pairs the stream's elements
- * with those of another stream or iterable, as {@code StreamUtils.zip} does.
+ * A gatherer can also draw on a second source while it runs, a stream or an iterable: {@code zipWith} pairs the
+ * stream's elements with those of the other source, as {@code StreamUtils.zip} does; {@code mergeWith} and
+ * {@code mergeToListWith} merge the two, as {@code StreamUtils.merge} and {@code mergeToList} do; and
+ * {@code interleaveWith} interleaves them, as {@code StreamUtils.interleave} does. In each, this stream takes the
+ * place of the first source. To combine three or more sources, use the {@code StreamUtils} methods. When
+ * downstream stops taking elements, {@code interleaveWith} has read one element fewer than
+ * {@code StreamUtils.interleave} would have; its output is the same.
  */
 public final class StreamGatherers {
 
@@ -426,5 +432,314 @@ public final class StreamGatherers {
         return Gatherer.ofSequential(
                 Zipper::new,
                 Integrator.<Zipper, T, R>of((zipper, left, downstream) -> zipper.zip(left, downstream)));
+    }
+
+    // ---------------------------------------------------------------- merging
+
+    /**
+     * At each step, takes the next element of this stream and the next element of {@code other}, folds those that
+     * are present into a fresh unit value, and passes the result on, as
+     * {@link com.codepoetics.protonpack.StreamUtils#merge(Supplier, BiFunction, Stream[])} does with this stream
+     * as the first source and {@code other} as the second. The element of this stream is folded in first. Ends when
+     * both sides have run out: once this stream ends, the rest of {@code other} is merged on its own, one element per
+     * step.
+     * <p>
+     * Elements are taken one step at a time, as {@code StreamUtils.merge} takes them: each element of this stream is
+     * followed by one element of {@code other}, and then the unit is fetched and the fold made. Neither side is read
+     * past the last step that downstream accepts, so either side may be infinite if something downstream, such as
+     * {@link Stream#limit}, ends the pipeline. Elements may be null.
+     * <p>
+     * The gatherer reads {@code other} itself, so it can be used for one stream evaluation only: a second
+     * evaluation fails with the {@link IllegalStateException} that {@code other} throws when it is reused.
+     * The gatherer cannot close {@code other}; if {@code other} holds resources, the caller must close it.
+     * @param other The stream whose elements are merged after those of this stream.
+     * @param unitSupplier Supplies the initial value of each step's fold.
+     * @param merger Folds an element (second argument) into the value so far (first).
+     * @param <T> The type of the elements.
+     * @param <O> The type of the merged values.
+     * @return The gatherer.
+     */
+    public static <T extends @Nullable Object, O extends @Nullable Object> Gatherer<T, ?, O> mergeWith(
+            Stream<? extends T> other, Supplier<? extends O> unitSupplier, BiFunction<? super O, ? super T, ? extends O> merger) {
+        Objects.requireNonNull(other, "other must not be null");
+        Objects.requireNonNull(unitSupplier, "unitSupplier must not be null");
+        Objects.requireNonNull(merger, "merger must not be null");
+        return merging(other::spliterator, folding(unitSupplier, merger));
+    }
+
+    /**
+     * At each step, takes the next element of this stream and the next element of {@code other}, folds those that
+     * are present into a fresh unit value, and passes the result on, as
+     * {@link com.codepoetics.protonpack.StreamUtils#merge(Supplier, BiFunction, Stream[])} does with this stream
+     * as the first source and {@code other} as the second. The element of this stream is folded in first. Ends when
+     * both sides have run out: once this stream ends, the rest of {@code other} is merged on its own, one element per
+     * step.
+     * <p>
+     * Elements are taken one step at a time, as {@code StreamUtils.merge} takes them: each element of this stream is
+     * followed by one element of {@code other}, and then the unit is fetched and the fold made. Neither side is read
+     * past the last step that downstream accepts, so either side may be infinite if something downstream, such as
+     * {@link Stream#limit}, ends the pipeline. Elements may be null.
+     * <p>
+     * Each stream evaluation calls {@code other.spliterator()} and reads {@code other} afresh from there, so the
+     * gatherer can be reused if {@code other} can be traversed more than once, as a collection can. An
+     * {@code Iterable} that can only be traversed once supports one evaluation only, as the {@code Stream}
+     * overload does.
+     * @param other The elements that are merged after those of this stream.
+     * @param unitSupplier Supplies the initial value of each step's fold.
+     * @param merger Folds an element (second argument) into the value so far (first).
+     * @param <T> The type of the elements.
+     * @param <O> The type of the merged values.
+     * @return The gatherer.
+     */
+    public static <T extends @Nullable Object, O extends @Nullable Object> Gatherer<T, ?, O> mergeWith(
+            Iterable<? extends T> other, Supplier<? extends O> unitSupplier, BiFunction<? super O, ? super T, ? extends O> merger) {
+        Objects.requireNonNull(other, "other must not be null");
+        Objects.requireNonNull(unitSupplier, "unitSupplier must not be null");
+        Objects.requireNonNull(merger, "merger must not be null");
+        return merging(other::spliterator, folding(unitSupplier, merger));
+    }
+
+    /**
+     * At each step, takes the next element of this stream and the next element of {@code other}, and passes on a
+     * list of those that are present, this stream's first, as
+     * {@link com.codepoetics.protonpack.StreamUtils#mergeToList(Stream[])} does with this stream as the first
+     * source and {@code other} as the second. Ends when both sides have run out, so the lists after this stream
+     * ends hold one element of {@code other} each.
+     * <p>
+     * Elements are taken one step at a time, and neither side is read past the last list that downstream accepts,
+     * so either side may be infinite if something downstream, such as {@link Stream#limit}, ends the pipeline.
+     * Elements may be null.
+     * <p>
+     * The gatherer reads {@code other} itself, so it can be used for one stream evaluation only: a second
+     * evaluation fails with the {@link IllegalStateException} that {@code other} throws when it is reused.
+     * The gatherer cannot close {@code other}; if {@code other} holds resources, the caller must close it.
+     * @param other The stream whose elements go after those of this stream in each list.
+     * @param <T> The type of the elements.
+     * @return The gatherer.
+     */
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> mergeToListWith(Stream<? extends T> other) {
+        Objects.requireNonNull(other, "other must not be null");
+        return merging(other::spliterator, Collections::unmodifiableList);
+    }
+
+    /**
+     * At each step, takes the next element of this stream and the next element of {@code other}, and passes on a
+     * list of those that are present, this stream's first, as
+     * {@link com.codepoetics.protonpack.StreamUtils#mergeToList(Stream[])} does with this stream as the first
+     * source and {@code other} as the second. Ends when both sides have run out, so the lists after this stream
+     * ends hold one element of {@code other} each.
+     * <p>
+     * Elements are taken one step at a time, and neither side is read past the last list that downstream accepts,
+     * so either side may be infinite if something downstream, such as {@link Stream#limit}, ends the pipeline.
+     * Elements may be null.
+     * <p>
+     * Each stream evaluation calls {@code other.spliterator()} and reads {@code other} afresh from there, so the
+     * gatherer can be reused if {@code other} can be traversed more than once, as a collection can. An
+     * {@code Iterable} that can only be traversed once supports one evaluation only, as the {@code Stream}
+     * overload does.
+     * @param other The elements that go after those of this stream in each list.
+     * @param <T> The type of the elements.
+     * @return The gatherer.
+     */
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> mergeToListWith(Iterable<? extends T> other) {
+        Objects.requireNonNull(other, "other must not be null");
+        return merging(other::spliterator, Collections::unmodifiableList);
+    }
+
+    private static <T extends @Nullable Object, O extends @Nullable Object> Function<List<T>, O> folding(
+            Supplier<? extends O> unitSupplier, BiFunction<? super O, ? super T, ? extends O> merger) {
+        return mergeables -> {
+            O merged = unitSupplier.get();
+            for (T mergeable : mergeables) {
+                merged = merger.apply(merged, mergeable);
+            }
+            return merged;
+        };
+    }
+
+    /**
+     * Merges this stream with {@code others}: {@code combine} is given a fresh list of the elements taken at
+     * each step, this stream's first, as MergingSpliterator collects them.
+     */
+    private static <T extends @Nullable Object, O extends @Nullable Object> Gatherer<T, ?, O> merging(
+            Supplier<? extends Spliterator<? extends T>> others, Function<List<T>, ? extends O> combine) {
+
+        final class Merger {
+            private final Spliterator<? extends T> rest = others.get();
+
+            /** Adds the next element of {@code other}, if there is one, and passes on the combined step. */
+            boolean step(List<T> mergeables, Downstream<? super O> downstream) {
+                rest.tryAdvance(mergeables::add);
+                return !mergeables.isEmpty() && downstream.push(combine.apply(mergeables));
+            }
+        }
+
+        return Gatherer.ofSequential(
+                Merger::new,
+                Integrator.<Merger, T, O>ofGreedy((merger, element, downstream) -> {
+                    List<T> mergeables = new ArrayList<>(2);
+                    mergeables.add(element);
+                    return merger.step(mergeables, downstream);
+                }),
+                (merger, downstream) -> {
+                    // This stream has ended; merge what is left of other, unless downstream has stopped taking values.
+                    while (!downstream.isRejecting() && merger.step(new ArrayList<>(1), downstream)) {
+                        // one step per element of other
+                    }
+                });
+    }
+
+    // ---------------------------------------------------------------- interleaving
+
+    /**
+     * Interleaves this stream with {@code other}, as
+     * {@link com.codepoetics.protonpack.StreamUtils#interleave(Function, Stream[])} does with this stream as source
+     * 0 and {@code other} as source 1. The selector is given a two-element array holding the next element of each
+     * side, with null for a side that has run out, and returns the index (0 or 1) of the element to pass on next;
+     * that side then advances. See {@link com.codepoetics.protonpack.selectors.Selectors} for ready-made selectors.
+     * The selector sees the same arrays, in the same order of calls, as it would in {@code StreamUtils.interleave},
+     * so a stateful selector such as {@code Selectors.roundRobin()} gives the same output. Ends when both sides have
+     * run out: once this stream ends, the selector keeps choosing among what remains of {@code other}.
+     * <p>
+     * As in {@code StreamUtils.interleave}, the array given to the selector is an {@code Object[]}. A selector
+     * written as a lambda for a particular element type ({@code Selector<Integer> s = options -> ...}) takes an
+     * {@code Integer[]}, and so fails with {@link ClassCastException}; write it inside a generic method, as
+     * {@link com.codepoetics.protonpack.selectors.Selectors} does.
+     * <p>
+     * Elements must not be null. As in {@code StreamUtils.interleave}, a null element is taken to mean that its side
+     * has run out: it is not passed on, and nothing more is read from that side.
+     * <p>
+     * The first element of {@code other} is read when the first element of this stream arrives (or when this stream
+     * turns out to be empty). After that, each side is read one element at a time, only when the element it last
+     * supplied has been passed on, so either side may be infinite if something downstream, such as
+     * {@link Stream#limit}, ends the pipeline. There is one difference from {@code StreamUtils.interleave}: when
+     * downstream stops taking elements, {@code StreamUtils.interleave} has already read the next element from the
+     * side that supplied the last one, where this gatherer does not read it.
+     * <p>
+     * The gatherer reads {@code other} itself, so it can be used for one stream evaluation only: a second
+     * evaluation fails with the {@link IllegalStateException} that {@code other} throws when it is reused.
+     * The gatherer cannot close {@code other}; if {@code other} holds resources, the caller must close it. Use a new
+     * selector for each evaluation if the selector is stateful, as the ready-made ones are.
+     * @param other The stream to interleave with this one.
+     * @param selector Chooses the index of the element to pass on next.
+     * @param <T> The type of the elements.
+     * @return The gatherer.
+     */
+    public static <T> Gatherer<T, ?, T> interleaveWith(Stream<? extends T> other, Function<@Nullable T[], Integer> selector) {
+        Objects.requireNonNull(other, "other must not be null");
+        Objects.requireNonNull(selector, "selector must not be null");
+        return interleaving(other::spliterator, selector);
+    }
+
+    /**
+     * Interleaves this stream with {@code other}, as
+     * {@link com.codepoetics.protonpack.StreamUtils#interleave(Function, Stream[])} does with this stream as source
+     * 0 and {@code other} as source 1. The selector is given a two-element array holding the next element of each
+     * side, with null for a side that has run out, and returns the index (0 or 1) of the element to pass on next;
+     * that side then advances. See {@link com.codepoetics.protonpack.selectors.Selectors} for ready-made selectors.
+     * The selector sees the same arrays, in the same order of calls, as it would in {@code StreamUtils.interleave},
+     * so a stateful selector such as {@code Selectors.roundRobin()} gives the same output. Ends when both sides have
+     * run out: once this stream ends, the selector keeps choosing among what remains of {@code other}.
+     * <p>
+     * As in {@code StreamUtils.interleave}, the array given to the selector is an {@code Object[]}. A selector
+     * written as a lambda for a particular element type ({@code Selector<Integer> s = options -> ...}) takes an
+     * {@code Integer[]}, and so fails with {@link ClassCastException}; write it inside a generic method, as
+     * {@link com.codepoetics.protonpack.selectors.Selectors} does.
+     * <p>
+     * Elements must not be null. As in {@code StreamUtils.interleave}, a null element is taken to mean that its side
+     * has run out: it is not passed on, and nothing more is read from that side.
+     * <p>
+     * The first element of {@code other} is read when the first element of this stream arrives (or when this stream
+     * turns out to be empty). After that, each side is read one element at a time, only when the element it last
+     * supplied has been passed on, so either side may be infinite if something downstream, such as
+     * {@link Stream#limit}, ends the pipeline. There is one difference from {@code StreamUtils.interleave}: when
+     * downstream stops taking elements, {@code StreamUtils.interleave} has already read the next element from the
+     * side that supplied the last one, where this gatherer does not read it.
+     * <p>
+     * Each stream evaluation calls {@code other.spliterator()} and reads {@code other} afresh from there, so the
+     * gatherer can be reused if {@code other} can be traversed more than once, as a collection can, and the selector
+     * is stateless. The ready-made selectors are stateful, so a gatherer built with one supports one evaluation
+     * only. An {@code Iterable} that can only be traversed once also supports one evaluation only, as the
+     * {@code Stream} overload does.
+     * @param other The elements to interleave with this stream.
+     * @param selector Chooses the index of the element to pass on next.
+     * @param <T> The type of the elements.
+     * @return The gatherer.
+     */
+    public static <T> Gatherer<T, ?, T> interleaveWith(Iterable<? extends T> other, Function<@Nullable T[], Integer> selector) {
+        Objects.requireNonNull(other, "other must not be null");
+        Objects.requireNonNull(selector, "selector must not be null");
+        return interleaving(other::spliterator, selector);
+    }
+
+    private static <T> Gatherer<T, ?, T> interleaving(
+            Supplier<? extends Spliterator<? extends T>> others, Function<@Nullable T[], Integer> selector) {
+
+        /*
+         * Mirrors InterleavingSpliterator with this stream as source 0. That spliterator fills the buffer from every
+         * source on its first call, then repeatedly selects, emits, and refills the selected slot. Here, slot 0 can
+         * only be refilled by returning from the integrator and waiting for the next element (or for the finisher,
+         * which marks slot 0 finished), so the integrator selects and emits until the selector takes slot 0.
+         */
+        final class Interleaver {
+            private final Spliterator<? extends T> rest = others.get();
+            // An Object[], as InterleavingSpliterator passes to the selector.
+            @SuppressWarnings("unchecked")
+            private final @Nullable T[] buffer = (@Nullable T[]) new Object[2];
+            private boolean started;
+            private boolean upstreamFinished;
+
+            /** Reads the first element of other, once slot 0 has been filled (or found empty). */
+            void start() {
+                if (!started) {
+                    started = true;
+                    refillOther();
+                }
+            }
+
+            private void refillOther() {
+                if (!rest.tryAdvance(t -> buffer[1] = t)) {
+                    buffer[1] = null;
+                }
+            }
+
+            /**
+             * Selects and passes on elements until the selector takes this stream's element (true, to wait for the
+             * next one), both slots are finished (true), or downstream stops taking elements (false).
+             */
+            boolean emit(Downstream<? super T> downstream) {
+                while (buffer[0] != null || buffer[1] != null) {
+                    int selected = selector.apply(buffer);
+                    if (!downstream.push(buffer[selected])) {
+                        return false;
+                    }
+                    if (selected == 1) {
+                        refillOther();
+                    } else if (!upstreamFinished) {
+                        return true;
+                    }
+                    // Otherwise slot 0 is finished, and stays null as an exhausted source's slot does.
+                }
+                return true;
+            }
+        }
+
+        return Gatherer.ofSequential(
+                Interleaver::new,
+                Integrator.<Interleaver, T, T>of((interleaver, element, downstream) -> {
+                    interleaver.buffer[0] = element;
+                    interleaver.start();
+                    // A null element marks this stream as finished: stop reading it, and let the finisher go on.
+                    return element != null && interleaver.emit(downstream);
+                }),
+                (interleaver, downstream) -> {
+                    if (downstream.isRejecting()) {
+                        return;
+                    }
+                    interleaver.buffer[0] = null;
+                    interleaver.upstreamFinished = true;
+                    interleaver.start();
+                    interleaver.emit(downstream);
+                });
     }
 }

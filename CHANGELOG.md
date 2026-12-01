@@ -74,7 +74,8 @@ The JDK methods keep a parallel stream parallel.
 * `protonpack-gatherers` (Java 25+, module `com.codepoetics.protonpack.gatherers`, depends on `protonpack`), with
   `StreamGatherers`: `takeWhileInclusive`, `takeUntil`, `takeUntilInclusive`, `skipWhileInclusive`, `skipUntil`,
   `skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex`, `stateful`,
-  and `zipWith` (taking a `Stream` or an `Iterable`).
+  and, each taking a `Stream` or an `Iterable` as a second source, `zipWith`, `mergeWith`, `mergeToListWith` and
+  `interleaveWith` (the gatherer forms of `zip`, `merge`, `mergeToList` and `interleave`).
 * Javadoc on the whole public API.
 
 ### Fixed

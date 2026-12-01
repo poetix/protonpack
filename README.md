@@ -25,7 +25,7 @@ For API documentation, see [javadoc.io](https://javadoc.io/doc/com.codepoetics/p
 | Artifact | Runs on | What it is |
 | --- | --- | --- |
 | `com.codepoetics:protonpack:2.0` | Java 17+ | Main artifact. Written in modern Java (records, sealed types) and delegates to JDK stream operations where they exist. A named JPMS module, `com.codepoetics.protonpack`. |
-| `com.codepoetics:protonpack-gatherers:2.0` | Java 25+ | Protonpack's stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), so they can go in the middle of a pipeline; `zipWith` also reads a second source while it runs. Depends on `protonpack`. A named module, `com.codepoetics.protonpack.gatherers`. |
+| `com.codepoetics:protonpack-gatherers:2.0` | Java 25+ | Protonpack's stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), so they can go in the middle of a pipeline; `zipWith`, `mergeWith`, `mergeToListWith` and `interleaveWith` also read a second source while they run. Depends on `protonpack`. A named module, `com.codepoetics.protonpack.gatherers`. |
 | `com.codepoetics:protonpack:1.17` | Java 8-16 | The 1.x line, maintained on the [`1.x` branch](https://github.com/poetix/protonpack/tree/1.x). Same coordinates as 2.0. |
 
 Gatherers became final in Java 24, so on Java 17-23 (including the Java 21 LTS) use `protonpack` alone.
@@ -101,7 +101,8 @@ List<Indexed<String>> indexed = names.stream()
 
 Available: `takeWhileInclusive`, `takeUntil`, `takeUntilInclusive`, `skipWhileInclusive`, `skipUntil`,
 `skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex`, `stateful`
-(runs a `StateMachine`) and `zipWith`, which zips the stream with a `Stream` or `Iterable`:
+(runs a `StateMachine`), and four that combine the stream with a second `Stream` or `Iterable`: `zipWith`,
+`mergeWith`, `mergeToListWith` and `interleaveWith`. For example, `zipWith` zips the stream with another source:
 
 ```java
 List<String> labelled = Stream.of("a", "b", "c")
@@ -111,9 +112,11 @@ List<String> labelled = Stream.of("a", "b", "c")
 
 Each gatherer behaves like the `StreamUtils` method of the same name, with one difference:
 `StreamGatherers.groupRuns(comparator)` accepts null elements if the comparator does, where
-`StreamUtils.groupRuns` rejects them. For plain `takeWhile`/`skipWhile` use `Stream.takeWhile`/`Stream.dropWhile`,
-and for fixed-size `aggregate` use `Gatherers.windowFixed`. `interleave` and `merge` have no gatherer and stay in
-`StreamUtils`; `StreamUtils.zip` remains for combining streams outside a pipeline. See the
+`StreamUtils.groupRuns` rejects them. `interleaveWith` gives the same output as `StreamUtils.interleave`, but reads
+one element fewer when downstream stops early. For plain `takeWhile`/`skipWhile` use
+`Stream.takeWhile`/`Stream.dropWhile`, and for fixed-size `aggregate` use `Gatherers.windowFixed`. The gatherers
+combine the stream with one other source; `StreamUtils.zip`, `merge`, `mergeToList` and `interleave` remain for
+combining streams outside a pipeline, and `merge`, `mergeToList` and `interleave` for three or more sources. See the
 [protonpack-gatherers README](protonpack-gatherers/README.md) for details.
 
 ## takeWhile

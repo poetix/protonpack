@@ -1,7 +1,7 @@
 protonpack-gatherers
 ====================
 
-Protonpack's stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), for Java 25 and later; `zipWith` also reads a second source while it runs. Gatherers became final in Java 24, and this module is compiled for Java 25, so on Java 17-23
+Protonpack's stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), for Java 25 and later; `zipWith`, `mergeWith`, `mergeToListWith` and `interleaveWith` also read a second source while they run. Gatherers became final in Java 24, and this module is compiled for Java 25, so on Java 17-23
 (including the Java 21 LTS) you cannot use it: use `StreamUtils` from `protonpack` alone.
 
 `StreamUtils` in the main `protonpack` artifact takes a whole stream and returns a new one, so you have to
@@ -45,7 +45,8 @@ import com.codepoetics.protonpack.gatherers.StreamGatherers;
 
 Each gatherer behaves the same as the `StreamUtils` method of the same name, with one difference:
 `StreamGatherers.groupRuns(comparator)` accepts null elements if the comparator does, where
-`StreamUtils.groupRuns` rejects them. The test suite checks the rest by running every gatherer and its
+`StreamUtils.groupRuns` rejects them. `interleaveWith` gives the same output as `StreamUtils.interleave`, but when
+downstream stops early it has read one element fewer (see [interleaveWith](#interleavewith)). The test suite checks the rest by running every gatherer and its
 `StreamUtils` counterpart over the same inputs and comparing the results.
 
 | Gatherer | Output | What it does |
@@ -65,6 +66,9 @@ Each gatherer behaves the same as the `StreamUtils` method of the same name, wit
 | `zipWithIndex()` | `Indexed<T>` | Pairs each element with its position, counting from zero. |
 | `stateful(stateMachine)` | `O` | Feeds each element to a `StateMachine` and passes on its outputs. |
 | `zipWith(other, combiner)` | `R` | Pairs each element with the next element of `other` (a `Stream` or an `Iterable`) and passes on `combiner.apply(element, otherElement)`. See [zipWith](#zipwith). |
+| `mergeWith(other, unitSupplier, merger)` | `O` | At each step, folds the next element of the stream and the next element of `other`, those that are present, into a fresh unit, as `StreamUtils.merge(unitSupplier, merger, stream, other)` does. Ends when both have run out. See [mergeWith](#mergewith-and-mergetolistwith). |
+| `mergeToListWith(other)` | `List<T>` | As `mergeWith`, but passes on a list of each step's elements, as `StreamUtils.mergeToList(stream, other)` does. |
+| `interleaveWith(other, selector)` | `T` | Interleaves the stream (index 0) with `other` (index 1), using a selector to choose which to take next, as `StreamUtils.interleave(selector, stream, other)` does. Ends when both have run out. See [interleaveWith](#interleavewith). |
 
 Some `StreamUtils` operations have no gatherer, because the JDK already covers them:
 
@@ -74,7 +78,9 @@ Some `StreamUtils` operations have no gatherer, because the JDK already covers t
 | `skipWhile` | `Stream.dropWhile` |
 | `aggregate(stream, size)` (fixed-size groups) | `Gatherers.windowFixed(size)` |
 
-`zip` has the gatherer `zipWith`. `interleave` and `merge` have no gatherer yet and remain in `StreamUtils`.
+`zip`, `merge`, `mergeToList` and `interleave` have the gatherers `zipWith`, `mergeWith`, `mergeToListWith` and
+`interleaveWith`, which combine the stream with one other source. To merge or interleave three or more sources, use
+`StreamUtils.merge`, `StreamUtils.mergeToList` or `StreamUtils.interleave`.
 
 `windowed(n)` is not the same as the JDK's `Gatherers.windowSliding(n)` for a stream shorter than `n`:
 `windowed` emits no window, and `windowSliding` emits one partial window.
@@ -145,6 +151,71 @@ List<String> labelled = Stream.of("a", "b", "c")
 * The `Stream` overload can be used for one evaluation only. A second use throws `IllegalStateException`. The
   gatherer does not close the other stream, so if it holds resources (a file, for example), close it yourself.
 
+### mergeWith and mergeToListWith
+
+`mergeWith` takes the next element of the stream and the next element of the other source at each step, and folds
+those that are present into a fresh unit value, the stream's element first. It ends when both have run out, so once
+the stream ends, the rest of the other source is merged one element per step:
+
+```java
+List<Integer> sums = Stream.of(1, 2, 3)
+        .gather(StreamGatherers.mergeWith(List.of(10, 20), () -> 0, Integer::sum))
+        .toList();  // [11, 22, 3]
+
+List<List<String>> rows = Stream.of("a", "b")
+        .gather(StreamGatherers.mergeToListWith(List.of("x", "y", "z")))
+        .toList();  // [[a, x], [b, y], [z]]
+```
+
+* Each step reads one element of the stream, then one element of the other source, then gets the unit and folds,
+  as `StreamUtils.merge` does. Neither side is read past the last step that downstream accepts, so either side may
+  be infinite if something downstream, such as `limit`, ends the pipeline.
+* Elements may be null. The lists from `mergeToListWith` are unmodifiable.
+* The `Iterable` and `Stream` overloads can be reused, or not, as for `zipWith`.
+
+### interleaveWith
+
+`interleaveWith` takes a selector, as `StreamUtils.interleave` does. The selector is given a two-element array
+holding the next element of the stream (index 0) and of the other source (index 1), with null for a side that has
+run out, and returns the index of the element to take next. `Selectors`, in `com.codepoetics.protonpack.selectors`,
+has ready-made ones:
+
+```java
+List<Integer> sorted = Stream.of(1, 4, 9)
+        .gather(StreamGatherers.interleaveWith(List.of(2, 3, 10), Selectors.takeMin()))
+        .toList();  // [1, 2, 3, 4, 9, 10]
+
+List<String> alternating = Stream.of("a", "b", "c")
+        .gather(StreamGatherers.interleaveWith(List.of("x"), Selectors.roundRobin()))
+        .toList();  // [a, x, b, c]
+```
+
+* The selector is called with the same arrays, in the same order, as in `StreamUtils.interleave`, so a stateful
+  selector such as `roundRobin`, `takeMin` or `takeMax` gives the same output. Those selectors are stateful: use a
+  new one for each evaluation.
+* The first element of the other source is read when the first element of the stream arrives, or when the stream
+  turns out to be empty. After that, each side is read only when the element it last supplied has been passed on.
+  Once the stream ends, the selector keeps choosing among what is left of the other source.
+* Either side may be infinite if something downstream ends the pipeline:
+
+  ```java
+  List<Integer> withSeparators = Stream.of(1, 2, 3)
+          .gather(StreamGatherers.interleaveWith(Stream.generate(() -> 0), Selectors.roundRobin()))
+          .limit(5)
+          .toList();  // [1, 0, 2, 0, 3]
+  ```
+
+* When downstream stops taking elements, `StreamUtils.interleave` has already read the next element from the side
+  that supplied the last one. `interleaveWith` does not read it.
+* Elements must not be null. As in `StreamUtils.interleave`, a null element is taken to mean that its side has run
+  out: it is not passed on, and nothing more is read from that side.
+* The array given to the selector is an `Object[]`, as in `StreamUtils.interleave`. A selector written as a lambda
+  for a particular element type, such as `Selector<Integer> s = options -> ...`, fails with `ClassCastException`
+  because the lambda's parameter is an `Integer[]`. Write it inside a generic method, as `Selectors` does:
+  `static <T> Selector<T> preferOther() { return options -> options[1] != null ? 1 : 0; }`.
+* The `Iterable` overload can be reused if the iterable can be traversed more than once and the selector is
+  stateless. The `Stream` overload can be used for one evaluation only, and does not close the other stream.
+
 ### Running a state machine
 
 `stateful` takes a protonpack `StateMachine`. It stops pulling input as soon as the machine reaches a
@@ -167,11 +238,14 @@ Stream.of(1, 2, 3).gather(StreamGatherers.stateful(runningTotal)).toList();     
 
 * All the gatherers are sequential (`Gatherer.ofSequential`). They still work in a parallel stream, but the
   gatherer stage itself runs on one thread.
-* Lists emitted by `windowed`, `aggregate`, `aggregateOnListCondition` and `groupRuns` are unmodifiable.
+* Lists emitted by `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns` and `mergeToListWith` are
+  unmodifiable.
   Each is a fresh list, so it is safe to hold on to.
-* Elements may be null. `windowed` and the grouping gatherers keep nulls in the lists they emit.
+* Elements may be null, except in `interleaveWith`, which takes a null as the end of its side. `windowed`, the
+  grouping gatherers and `mergeToListWith` keep nulls in the lists they emit.
 * `windowed` throws `IllegalArgumentException` if `size` or `skip` is zero or negative. Every gatherer throws
-  `NullPointerException` if given a null predicate, comparator or state machine.
+  `NullPointerException` if given a null argument, such as a predicate, comparator, state machine, other source,
+  selector or merger.
 * If `skip` is larger than `size`, `windowed` discards the elements between one window and the next.
 
 ## Building
