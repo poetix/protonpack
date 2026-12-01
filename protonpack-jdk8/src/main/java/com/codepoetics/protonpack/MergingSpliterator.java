@@ -2,15 +2,18 @@ package com.codepoetics.protonpack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-class MergingSpliterator<T, O> implements Spliterator<O> {
+import org.jspecify.annotations.Nullable;
 
-    public static <T, O> Spliterator<O> merging(Spliterator<T>[] sources, Supplier<O> unitSupplier, BiFunction<O, T, O> merger) {
+class MergingSpliterator<T extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
+
+    public static <T extends @Nullable Object, O extends @Nullable Object> Spliterator<O> merging(Spliterator<T>[] sources, Supplier<O> unitSupplier, BiFunction<O, T, O> merger) {
         return new MergingSpliterator<>(sources, unitSupplier, merger);
     }
 
@@ -26,6 +29,7 @@ class MergingSpliterator<T, O> implements Spliterator<O> {
 
     @Override
     public boolean tryAdvance(Consumer<? super O> action) {
+        Objects.requireNonNull(action, "action must not be null");
         List<T> mergeables = new ArrayList<>(sources.length);
         Stream.of(sources).forEach(s -> s.tryAdvance(mergeables::add));
 
@@ -41,7 +45,7 @@ class MergingSpliterator<T, O> implements Spliterator<O> {
     }
 
     @Override
-    public Spliterator<O> trySplit() {
+    public @Nullable Spliterator<O> trySplit() {
         return null;
     }
 

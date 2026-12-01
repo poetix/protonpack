@@ -2,6 +2,8 @@
  * Stream utilities: zipping, windowing, aggregation, interleaving, stateful traversal and more.
  */
 module com.codepoetics.protonpack {
+    requires static transitive org.jspecify;
+
     exports com.codepoetics.protonpack;
     exports com.codepoetics.protonpack.collectors;
     exports com.codepoetics.protonpack.comparators;

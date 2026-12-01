@@ -6,6 +6,8 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Utility class providing static methods for performing various operations on Streams.
  */
@@ -20,20 +22,20 @@ public final class StreamUtils {
 
     private static Runnable closerFor(List<? extends Stream<?>> streams) {
         return () -> {
-            RuntimeException failure = null;
+            RuntimeException firstFailure = null;
             for (var stream : streams) {
                 try {
                     stream.close();
                 } catch (RuntimeException e) {
-                    if (failure == null) {
-                        failure = new RuntimeException(e);
+                    if (firstFailure == null) {
+                        firstFailure = e;
                     } else {
-                        failure.getCause().addSuppressed(e);
+                        firstFailure.addSuppressed(e);
                     }
                 }
             }
-            if (failure != null) {
-                throw failure;
+            if (firstFailure != null) {
+                throw new RuntimeException(firstFailure);
             }
         };
     }
@@ -58,7 +60,8 @@ public final class StreamUtils {
      * @param <T> The type over which the source stream streams.
      * @return A stream of indexed values.
      */
-    public static <T> Stream<Indexed<T>> zipWithIndex(Stream<T> source) {
+    public static <T extends @Nullable Object> Stream<Indexed<T>> zipWithIndex(Stream<T> source) {
+        Objects.requireNonNull(source, "source must not be null");
         return zip(indices().mapToObj(Long::valueOf), source, Indexed::index)
                 .onClose(source::close);
     }
@@ -75,7 +78,10 @@ public final class StreamUtils {
      *           stream streams.
      * @return A stream of zipped values.
      */
-    public static <L, R, O> Stream<O> zip(Stream<L> lefts, Stream<R> rights, BiFunction<L, R, O> combiner) {
+    public static <L extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Stream<O> zip(Stream<L> lefts, Stream<R> rights, BiFunction<L, R, O> combiner) {
+        Objects.requireNonNull(lefts, "lefts must not be null");
+        Objects.requireNonNull(rights, "rights must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
         return StreamSupport.stream(ZippingSpliterator.zipping(lefts.spliterator(), rights.spliterator(), combiner), false)
                 .onClose(closerFor(lefts, rights));
     }
@@ -94,7 +100,11 @@ public final class StreamUtils {
      *           stream streams.
      * @return A stream of zipped values.
      */
-    public static <L, M, R, O> Stream<O> zip(Stream<L> lefts, Stream<M> middles, Stream<R> rights, TriFunction<L, M, R, O> combiner) {
+    public static <L extends @Nullable Object, M extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Stream<O> zip(Stream<L> lefts, Stream<M> middles, Stream<R> rights, TriFunction<L, M, R, O> combiner) {
+        Objects.requireNonNull(lefts, "lefts must not be null");
+        Objects.requireNonNull(middles, "middles must not be null");
+        Objects.requireNonNull(rights, "rights must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
         return StreamSupport.stream(TriZippingSpliterator.zipping(
                 lefts.spliterator(),
                 middles.spliterator(),
@@ -113,7 +123,9 @@ public final class StreamUtils {
      * which the resulting stream streams.
      * @return A stream of zipped values.
      */
-    public static <T, O> Stream<O> zip(List<Stream<T>> streams, Function<List<T>, O> combiner) {
+    public static <T extends @Nullable Object, O extends @Nullable Object> Stream<O> zip(List<Stream<T>> streams, Function<List<T>, O> combiner) {
+        Objects.requireNonNull(streams, "streams must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
         List<Spliterator<T>> spliterators = streams.stream().map(Stream::spliterator).toList();
         return StreamSupport.stream(ListZippingSpliterator.zipping(spliterators, combiner), false)
                 .onClose(closerFor(streams));
@@ -129,7 +141,9 @@ public final class StreamUtils {
      * @deprecated Use {@link Stream#takeWhile(Predicate)}: {@code source.takeWhile(condition)}.
      */
     @Deprecated(since = "2.0")
-    public static <T> Stream<T> takeWhile(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> takeWhile(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return source.takeWhile(condition);
     }
 
@@ -141,7 +155,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return A condition-bounded stream.
      */
-    public static <T> Stream<T> takeWhileInclusive(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> takeWhileInclusive(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return StreamSupport.stream(new TakeWhileInclusiveSpliterator<>(source.spliterator(), condition), false)
                 .onClose(source::close);
     }
@@ -154,7 +170,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return A condition-bounded stream.
      */
-    public static <T> Stream<T> takeUntil(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> takeUntil(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return source.takeWhile(condition.negate());
     }
 
@@ -166,7 +184,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return A condition-bounded stream.
      */
-    public static <T> Stream<T> takeUntilInclusive(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> takeUntilInclusive(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return takeWhileInclusive(source, condition.negate());
     }
 
@@ -180,7 +200,9 @@ public final class StreamUtils {
      * @deprecated Use {@link Stream#dropWhile(Predicate)}: {@code source.dropWhile(condition)}.
      */
     @Deprecated(since = "2.0")
-    public static <T> Stream<T> skipWhile(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> skipWhile(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return source.dropWhile(condition);
     }
 
@@ -192,7 +214,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return An element-skipping stream.
      */
-    public static <T> Stream<T> skipWhileInclusive(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> skipWhileInclusive(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return StreamSupport.stream(new SkipUntilInclusiveSpliterator<>(source.spliterator(), condition.negate()), false)
                 .onClose(source::close);
     }
@@ -205,7 +229,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return An element-skipping stream.
      */
-    public static <T> Stream<T> skipUntil(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> skipUntil(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return source.dropWhile(condition.negate());
     }
 
@@ -217,7 +243,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return An element-skipping stream.
      */
-    public static <T> Stream<T> skipUntilInclusive(Stream<T> source, Predicate<T> condition) {
+    public static <T extends @Nullable Object> Stream<T> skipUntilInclusive(Stream<T> source, Predicate<T> condition) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(condition, "condition must not be null");
         return StreamSupport.stream(new SkipUntilInclusiveSpliterator<>(source.spliterator(), condition), false)
                 .onClose(source::close);
     }
@@ -232,6 +260,8 @@ public final class StreamUtils {
      * @return An unfolding stream.
      */
     public static <T> Stream<T> unfold(T seed, Function<T, Optional<T>> generator) {
+        Objects.requireNonNull(seed, "seed must not be null");
+        Objects.requireNonNull(generator, "generator must not be null");
         return Stream.iterate(Optional.of(seed), Optional::isPresent, current -> current.flatMap(generator))
                 .map(Optional::get);
     }
@@ -246,7 +276,8 @@ public final class StreamUtils {
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
      */
-    public static <T> Stream<List<T>> windowed(Stream<T> source, int windowSize){
+    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<T> source, int windowSize){
+        Objects.requireNonNull(source, "source must not be null");
         return windowed(source, windowSize, 1);
     }
 
@@ -268,7 +299,8 @@ public final class StreamUtils {
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
      */
-    public static <T> Stream<List<T>> windowed(Stream<T> source, int windowSize, int skip){
+    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<T> source, int windowSize, int skip){
+        Objects.requireNonNull(source, "source must not be null");
         return windowed(source, windowSize, skip, false);
     }
 
@@ -292,7 +324,8 @@ public final class StreamUtils {
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
      */
-    public static <T> Stream<List<T>> windowed(Stream<T> source, int windowSize, int skip, boolean allowLesserSize){
+    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<T> source, int windowSize, int skip, boolean allowLesserSize){
+        Objects.requireNonNull(source, "source must not be null");
         return StreamSupport.stream(WindowedSpliterator.over(source.spliterator(), windowSize, skip, allowLesserSize), false)
                 .onClose(source::close);
     }
@@ -306,6 +339,7 @@ public final class StreamUtils {
      * @return A stream of lists of grouped runs
      */
     public static <T extends Comparable<T>> Stream<List<T>> groupRuns(Stream<T> source){
+        Objects.requireNonNull(source, "source must not be null");
         return groupRuns(source, Comparable::compareTo);
     }
 
@@ -319,6 +353,8 @@ public final class StreamUtils {
      * @return A stream of lists of grouped runs
      */
     public static <T> Stream<List<T>> groupRuns(Stream<T> source, Comparator<T> comparator){
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return StreamSupport.stream(new GroupRunsSpliterator<>(source.spliterator(), comparator), false)
                 .onClose(source::close);
     }
@@ -338,7 +374,9 @@ public final class StreamUtils {
      * @return An interleaved stream.
      */
     @SafeVarargs
-    public static <T> Stream<T> interleave(Function<T[], Integer> selector, Stream<T>... streams) {
+    public static <T> Stream<T> interleave(Function<@Nullable T[], Integer> selector, Stream<T>... streams) {
+        Objects.requireNonNull(selector, "selector must not be null");
+        Objects.requireNonNull(streams, "streams must not be null");
         Spliterator<T>[] spliterators = spliterators(Stream.of(streams));
         return StreamSupport.stream(InterleavingSpliterator.interleaving(spliterators, selector), false)
                 .onClose(closerFor(streams));
@@ -358,7 +396,9 @@ public final class StreamUtils {
      * @param <T> The type over which the interleaved streams stream.
      * @return An interleaved stream.
      */
-    public static <T> Stream<T> interleave(Function<T[], Integer> selector, List<Stream<T>> streams) {
+    public static <T> Stream<T> interleave(Function<@Nullable T[], Integer> selector, List<Stream<T>> streams) {
+        Objects.requireNonNull(selector, "selector must not be null");
+        Objects.requireNonNull(streams, "streams must not be null");
         Spliterator<T>[] spliterators = spliterators(streams.stream());
         return StreamSupport.stream(InterleavingSpliterator.interleaving(spliterators, selector), false)
                 .onClose(closerFor(streams));
@@ -381,7 +421,10 @@ public final class StreamUtils {
      * @return A merging stream.
      */
     @SafeVarargs
-    public static <T, O> Stream<O> merge(Supplier<O> unitSupplier, BiFunction<O, T, O> merger, Stream<T>... streams) {
+    public static <T extends @Nullable Object, O extends @Nullable Object> Stream<O> merge(Supplier<O> unitSupplier, BiFunction<O, T, O> merger, Stream<T>... streams) {
+        Objects.requireNonNull(unitSupplier, "unitSupplier must not be null");
+        Objects.requireNonNull(merger, "merger must not be null");
+        Objects.requireNonNull(streams, "streams must not be null");
         Spliterator<T>[] spliterators = spliterators(Stream.of(streams));
         return StreamSupport.stream(MergingSpliterator.merging(spliterators, unitSupplier, merger), false)
                 .onClose(closerFor(streams));
@@ -400,7 +443,8 @@ public final class StreamUtils {
      * @return A merging stream of lists of T.
      */
     @SafeVarargs
-    public static <T> Stream<List<T>> mergeToList(Stream<T>... streams) {
+    public static <T extends @Nullable Object> Stream<List<T>> mergeToList(Stream<T>... streams) {
+        Objects.requireNonNull(streams, "streams must not be null");
         return merge(ArrayList::new, (l, x) -> {
             l.add(x);
             return l;
@@ -415,7 +459,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return A rejecting stream.
      */
-    public static <T> Stream<T> reject(Stream<T> source, Predicate<? super T> predicate) {
+    public static <T extends @Nullable Object> Stream<T> reject(Stream<T> source, Predicate<? super T> predicate) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return source.filter(predicate.negate());
     }
 
@@ -428,7 +474,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return A stream of lists of consecutive items.
      */
-    public static <T> Stream<List<T>> aggregate(Stream<T> source, BiPredicate<T, T> predicate) {
+    public static <T extends @Nullable Object> Stream<List<T>> aggregate(Stream<T> source, BiPredicate<T, T> predicate) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return StreamSupport.stream(new AggregatingSpliterator<>(source.spliterator(),
             (a, e) -> a.isEmpty() || predicate.test(a.get(a.size() - 1), e)), false)
                 .onClose(source::close);
@@ -442,7 +490,8 @@ public final class StreamUtils {
      * @return A stream of lists of {@code size} items, except that the last may be shorter.
      * @throws IllegalArgumentException if size is not positive.
      */
-    public static <T> Stream<List<T>> aggregate(Stream<T> source, int size) {
+    public static <T extends @Nullable Object> Stream<List<T>> aggregate(Stream<T> source, int size) {
+        Objects.requireNonNull(source, "source must not be null");
         if (size <= 0) {
             throw new IllegalArgumentException("Positive size expected, was: " + size);
         }
@@ -460,7 +509,9 @@ public final class StreamUtils {
      * @param <T> The type over which the stream streams.
      * @return A stream of lists of consecutive items.
      */
-    public static <T> Stream<List<T>> aggregateOnListCondition(Stream<T> source, BiPredicate<List<T>, T> predicate) {
+    public static <T extends @Nullable Object> Stream<List<T>> aggregateOnListCondition(Stream<T> source, BiPredicate<List<T>, T> predicate) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return StreamSupport.stream(new AggregatingSpliterator<>(source.spliterator(), predicate), false)
                 .onClose(source::close);
     }
@@ -473,7 +524,7 @@ public final class StreamUtils {
      * @deprecated Use {@link Stream#ofNullable(Object)}.
      */
     @Deprecated
-    public static <T> Stream<T> streamNullable(T nullable) {
+    public static <T> Stream<T> streamNullable(@Nullable T nullable) {
         return Stream.ofNullable(nullable);
     }
 
@@ -487,7 +538,7 @@ public final class StreamUtils {
      * @deprecated Use {@link Stream#ofNullable(Object)}.
      */
     @Deprecated(since = "2.0")
-    public static <T> Stream<T> ofSingleNullable(T nullable) {
+    public static <T> Stream<T> ofSingleNullable(@Nullable T nullable) {
         return Stream.ofNullable(nullable);
     }
 
@@ -500,6 +551,7 @@ public final class StreamUtils {
      */
     @Deprecated(since = "2.0")
     public static <T> Stream<T> stream(Optional<T> optional) {
+        Objects.requireNonNull(optional, "optional must not be null");
         return optional.stream();
     }
 
@@ -509,7 +561,8 @@ public final class StreamUtils {
      * @param <T> The type of the iterable
      * @return Stream of the values returned by the iterable
      */
-    public static <T> Stream<T> stream(Iterable<T> iterable) {
+    public static <T extends @Nullable Object> Stream<T> stream(Iterable<T> iterable) {
+        Objects.requireNonNull(iterable, "iterable must not be null");
         return StreamSupport.stream(iterable.spliterator(), false);
     }
 
@@ -519,7 +572,7 @@ public final class StreamUtils {
      * @param <T> The type of the iterable
      * @return Stream of the values returned by the iterable, or an empty stream if the iterable is null
      */
-    public static <T> Stream<T> ofNullable(Iterable<T> iterable) {
+    public static <T extends @Nullable Object> Stream<T> ofNullable(@Nullable Iterable<T> iterable) {
         return null == iterable ? Stream.empty() : stream(iterable);
     }
 
@@ -528,7 +581,7 @@ public final class StreamUtils {
      * @param nullable The nullable array to convert.
      * @return A stream of zero or more values.
      */
-    public static IntStream ofNullable(int[] nullable) {
+    public static IntStream ofNullable(int @Nullable [] nullable) {
         return null == nullable ? IntStream.empty() : Arrays.stream(nullable);
     }
 
@@ -537,7 +590,7 @@ public final class StreamUtils {
      * @param nullable The nullable array to convert.
      * @return A stream of zero or more values.
      */
-    public static LongStream ofNullable(long[] nullable) {
+    public static LongStream ofNullable(long @Nullable [] nullable) {
         return null == nullable ? LongStream.empty() : Arrays.stream(nullable);
     }
 
@@ -546,7 +599,7 @@ public final class StreamUtils {
      * @param nullable The nullable array to convert.
      * @return A stream of zero or more values.
      */
-    public static DoubleStream ofNullable(double[] nullable) {
+    public static DoubleStream ofNullable(double @Nullable [] nullable) {
         return null == nullable ? DoubleStream.empty() : Arrays.stream(nullable);
     }
 
@@ -556,7 +609,7 @@ public final class StreamUtils {
      * @param <T> The type of the value.
      * @return A stream of zero or more values.
      */
-    public static <T> Stream<T> ofNullable(T[] nullable) {
+    public static <T extends @Nullable Object> Stream<T> ofNullable(T @Nullable [] nullable) {
         return null == nullable ? Stream.empty() : Stream.of(nullable);
     }
 
@@ -567,7 +620,8 @@ public final class StreamUtils {
      * @return An infinite stream cycling through the supplied items.
      */
     @SafeVarargs
-    public static <T> Stream<T> cycle(T... items) {
+    public static <T extends @Nullable Object> Stream<T> cycle(T... items) {
+        Objects.requireNonNull(items, "items must not be null");
         return IntStream.iterate(0, i -> i == items.length - 1 ? 0 : i + 1).mapToObj(i -> items[i]);
     }
 

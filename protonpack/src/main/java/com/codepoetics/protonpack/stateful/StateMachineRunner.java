@@ -2,8 +2,11 @@ package com.codepoetics.protonpack.stateful;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Feeds inputs to a state machine one at a time, outside a stream, and keeps track of its state.
@@ -14,7 +17,7 @@ import java.util.stream.Stream;
  * @param <I> The type of the inputs.
  * @param <O> The type of the outputs.
  */
-public final class StateMachineRunner<S, I, O> {
+public final class StateMachineRunner<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> {
 
   /**
    * Creates a runner for the given machine, starting from the given state.
@@ -25,7 +28,8 @@ public final class StateMachineRunner<S, I, O> {
    * @param <O> The type of the outputs.
    * @return The runner.
    */
-  public static <S, I, O> StateMachineRunner<S, I, O> create(S initialState, StateMachine<S, I, O> stateMachine) {
+  public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachineRunner<S, I, O> create(S initialState, StateMachine<S, I, O> stateMachine) {
+    Objects.requireNonNull(stateMachine, "stateMachine must not be null");
     return new StateMachineRunner<>(initialState, stateMachine);
   }
 
@@ -55,6 +59,7 @@ public final class StateMachineRunner<S, I, O> {
    */
   @SafeVarargs
   public final List<O> accept(I first, I... remaining) {
+    Objects.requireNonNull(remaining, "remaining must not be null");
     return accept(Stream.concat(Stream.of(first), Stream.of(remaining)));
   }
 
@@ -64,6 +69,7 @@ public final class StateMachineRunner<S, I, O> {
    * @return The outputs of the transitions, in order; empty if the runner has finished.
    */
   public List<O> accept(Collection<I> inputs) {
+    Objects.requireNonNull(inputs, "inputs must not be null");
     return accept(inputs.stream());
   }
 
@@ -73,6 +79,7 @@ public final class StateMachineRunner<S, I, O> {
    * @return The outputs of the transitions, in order; empty if the runner has finished.
    */
   public List<O> accept(Stream<I> inputs) {
+    Objects.requireNonNull(inputs, "inputs must not be null");
     return inputs.flatMap(this::acceptOne).collect(Collectors.toList());
   }
 
@@ -96,6 +103,7 @@ public final class StateMachineRunner<S, I, O> {
    */
   @SafeVarargs
   public final List<O> acceptAndFinish(I first, I... remaining) {
+    Objects.requireNonNull(remaining, "remaining must not be null");
     return acceptAndFinish(Stream.concat(Stream.of(first), Stream.of(remaining)));
   }
 
@@ -105,6 +113,7 @@ public final class StateMachineRunner<S, I, O> {
    * @return The outputs of the transitions, followed by the machine's final outputs.
    */
   public List<O> acceptAndFinish(Collection<I> inputs) {
+    Objects.requireNonNull(inputs, "inputs must not be null");
     return acceptAndFinish(inputs.stream());
   }
 
@@ -114,6 +123,7 @@ public final class StateMachineRunner<S, I, O> {
    * @return The outputs of the transitions, followed by the machine's final outputs.
    */
   public List<O> acceptAndFinish(Stream<I> inputs) {
+    Objects.requireNonNull(inputs, "inputs must not be null");
     List<O> results = accept(inputs);
     finishOutputs().forEach(results::add);
     return results;

@@ -4,12 +4,14 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Outputs each input tagged with the state after it. See {@link StateMachines#tagging(Supplier, BiFunction, Predicate)}.
  * @param <S> The type of the states.
  * @param <T> The type of the inputs.
  */
-public final class TaggingStateMachine<S, T> implements StateMachine<S, T, TaggedValue<S, T>> {
+public final class TaggingStateMachine<S extends @Nullable Object, T extends @Nullable Object> implements StateMachine<S, T, TaggedValue<S, T>> {
   private final Supplier<S> initialStateSupplier;
   private final BiFunction<S, T, S> stateTransitionFunction;
   private final Predicate<S> isTerminal;

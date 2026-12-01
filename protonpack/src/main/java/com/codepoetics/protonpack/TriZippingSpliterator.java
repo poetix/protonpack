@@ -2,12 +2,15 @@ package com.codepoetics.protonpack;
 
 import com.codepoetics.protonpack.functions.TriFunction;
 
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 
-final class TriZippingSpliterator<L, M, R, O> implements Spliterator<O> {
+import org.jspecify.annotations.Nullable;
 
-    static <L, M, R, O> Spliterator<O> zipping(Spliterator<L> lefts, Spliterator<M> middles, Spliterator<R> rights, TriFunction<L, M, R, O> combiner) {
+final class TriZippingSpliterator<L extends @Nullable Object, M extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
+
+    static <L extends @Nullable Object, M extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(Spliterator<L> lefts, Spliterator<M> middles, Spliterator<R> rights, TriFunction<L, M, R, O> combiner) {
         return new TriZippingSpliterator<>(lefts, middles, rights, combiner);
     }
 
@@ -27,6 +30,7 @@ final class TriZippingSpliterator<L, M, R, O> implements Spliterator<O> {
 
     @Override
     public boolean tryAdvance(Consumer<? super O> action) {
+        Objects.requireNonNull(action, "action must not be null");
         middleHadNext = false;
         rightHadNext = false;
         boolean leftHadNext = lefts.tryAdvance(l ->
@@ -42,7 +46,7 @@ final class TriZippingSpliterator<L, M, R, O> implements Spliterator<O> {
     }
 
     @Override
-    public Spliterator<O> trySplit() {
+    public @Nullable Spliterator<O> trySplit() {
         return null;
     }
 

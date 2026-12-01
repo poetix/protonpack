@@ -3,4 +3,7 @@
  * {@link com.codepoetics.protonpack.stateful.Statefully}, or one input at a time with a
  * {@link com.codepoetics.protonpack.stateful.StateMachineRunner}.
  */
+@NullMarked
 package com.codepoetics.protonpack.stateful;
+
+import org.jspecify.annotations.NullMarked;

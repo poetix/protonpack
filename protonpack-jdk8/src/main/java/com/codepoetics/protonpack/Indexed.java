@@ -3,12 +3,14 @@ package com.codepoetics.protonpack;
 import java.util.Objects;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A value combined with an index, indicating its position in an ordered sequence.
  *
  * @param <T> The type of the indexed value.
  */
-public class Indexed<T> {
+public class Indexed<T extends @Nullable Object> {
 
     /**
      * Combine an index and a value into an indexed value.
@@ -17,7 +19,7 @@ public class Indexed<T> {
      * @param <T> The type of the value.
      * @return The indexed value.
      */
-    public static <T> Indexed<T> index(long index, T value) {
+    public static <T extends @Nullable Object> Indexed<T> index(long index, T value) {
         return new Indexed<>(index, value);
     }
 
@@ -29,7 +31,8 @@ public class Indexed<T> {
      * @param <U> New indexed value type.
      * @return A function that transforms one indexed value to another, keeping the same index.
      */
-    public static <T, U> Function<Indexed<T>, Indexed<U>> mapping(Function<T, U> mapper) {
+    public static <T extends @Nullable Object, U extends @Nullable Object> Function<Indexed<T>, Indexed<U>> mapping(Function<T, U> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return i -> i.map(mapper);
     }
 
@@ -39,7 +42,8 @@ public class Indexed<T> {
      * @param <U> The element type of the new indexed value.
      * @return A new indexed element of the transformed value and the same index.
      */
-    public <U> Indexed<U> map(Function<T, U> mapper) {
+    public <U extends @Nullable Object> Indexed<U> map(Function<T, U> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return index(index, mapper.apply(value));
     }
 
@@ -73,7 +77,7 @@ public class Indexed<T> {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (this == obj) {
             return true;
         }

@@ -2,6 +2,7 @@ package com.codepoetics.protonpack.stateful;
 
 import com.codepoetics.protonpack.Indexed;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -10,6 +11,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Runs {@link StateMachine}s over streams.
@@ -36,7 +39,9 @@ public final class Statefully {
    * @param <O> The type of the outputs.
    * @return The machine's state at the end.
    */
-  public static <S, I, O> S traverse(Stream<I> input, StateMachine<S, I, O> stateMachine) {
+  public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> S traverse(Stream<I> input, StateMachine<S, I, O> stateMachine) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(stateMachine, "stateMachine must not be null");
     StatefulSpliterator<S, I, O> spliterator = StatefulSpliterator.over(input, stateMachine);
     StreamSupport.stream(spliterator, false).onClose(input::close).forEach(outputs -> { });
     return spliterator.getState();
@@ -53,7 +58,9 @@ public final class Statefully {
    * @param <O> The type of the outputs.
    * @return The stream of outputs.
    */
-  public static <S, I, O> Stream<O> transform(Stream<I> input, StateMachine<S, I, O> stateMachine) {
+  public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> Stream<O> transform(Stream<I> input, StateMachine<S, I, O> stateMachine) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(stateMachine, "stateMachine must not be null");
     StatefulSpliterator<S, I, O> spliterator = StatefulSpliterator.over(input, stateMachine);
     return StreamSupport.stream(spliterator, false).flatMap(s -> s).onClose(input::close);
   }
@@ -67,7 +74,9 @@ public final class Statefully {
    * @param <O> The type of the outputs.
    * @return True if the machine reached a terminal state, false if the input ran out first.
    */
-  public static <S, I, O> boolean terminates(Stream<I> input, StateMachine<S, I, O> stateMachine) {
+  public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> boolean terminates(Stream<I> input, StateMachine<S, I, O> stateMachine) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(stateMachine, "stateMachine must not be null");
     return stateMachine.isTerminal(traverse(input, stateMachine));
   }
 
@@ -81,7 +90,9 @@ public final class Statefully {
    * @param <R> The type of the reducer's result.
    * @return The stream of results, one per window.
    */
-  public static <T, R> Stream<R> window(Stream<T> input, int size, Function<Stream<T>, R> reducer) {
+  public static <T extends @Nullable Object, R extends @Nullable Object> Stream<R> window(Stream<T> input, int size, Function<Stream<T>, R> reducer) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(reducer, "reducer must not be null");
     return Statefully.transform(input, StateMachines.windowingStateMachine(size, reducer));
   }
 
@@ -91,7 +102,8 @@ public final class Statefully {
    * @param <T> The type of the items.
    * @return The stream of indexed items.
    */
-  public static <T> Stream<Indexed<T>> index(Stream<T> input) {
+  public static <T extends @Nullable Object> Stream<Indexed<T>> index(Stream<T> input) {
+    Objects.requireNonNull(input, "input must not be null");
     return Statefully.transform(
         input,
         StateMachine.create(() -> 0L, (index, item) -> Transition.to(index + 1, Indexed.index(index, item)))
@@ -108,7 +120,9 @@ public final class Statefully {
    * @param <T> The type of the items.
    * @return The stream of tagged items.
    */
-  public static <S, T> Stream<TaggedValue<S, T>> tagging(Stream<T> input, S initialState, BiFunction<S, T, S> stateFunction) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> Stream<TaggedValue<S, T>> tagging(Stream<T> input, S initialState, BiFunction<S, T, S> stateFunction) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(stateFunction, "stateFunction must not be null");
     return tagging(input, initialState, stateFunction, s -> false);
   }
 
@@ -123,7 +137,10 @@ public final class Statefully {
    * @param <T> The type of the items.
    * @return The stream of tagged items.
    */
-  public static <S, T> Stream<TaggedValue<S, T>> tagging(Stream<T> input, S initialState, BiFunction<S, T, S> stateFunction, Predicate<S> isTerminal) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> Stream<TaggedValue<S, T>> tagging(Stream<T> input, S initialState, BiFunction<S, T, S> stateFunction, Predicate<S> isTerminal) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(stateFunction, "stateFunction must not be null");
+    Objects.requireNonNull(isTerminal, "isTerminal must not be null");
     return Statefully.transform(input, StateMachines.tagging(initialState, stateFunction, isTerminal));
   }
 
@@ -136,6 +153,8 @@ public final class Statefully {
    * @return The last item of the leading matching run, or empty if the first item does not match or the input is empty.
    */
   public static <T> Optional<T> findLastMatching(Stream<T> input, Predicate<T> condition) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(condition, "condition must not be null");
     return Statefully.transform(input, StateMachines.lastMatchingFinder(condition)).findFirst();
   }
 
@@ -146,7 +165,9 @@ public final class Statefully {
    * @param <T> The type of the items.
    * @return True if the action never returned false.
    */
-  public static <T> boolean terminatingForEach(Stream<T> input, Function<T, Boolean> action) {
+  public static <T extends @Nullable Object> boolean terminatingForEach(Stream<T> input, Function<T, Boolean> action) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(action, "action must not be null");
     return Statefully.traverse(input, StateMachines.terminatingForEach(action));
   }
 
@@ -158,7 +179,9 @@ public final class Statefully {
    * @return True if every item was found.
    */
   @SafeVarargs
-  public static <T> boolean includesItems(Stream<T> input, T...items) {
+  public static <T extends @Nullable Object> boolean includesItems(Stream<T> input, T...items) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(items, "items must not be null");
     return includesItems(input, Stream.of(items).collect(Collectors.toSet()));
   }
 
@@ -169,7 +192,9 @@ public final class Statefully {
    * @param <T> The type of the items.
    * @return True if every item was found.
    */
-  public static <T> boolean includesItems(Stream<T> input, Set<T> subset) {
+  public static <T extends @Nullable Object> boolean includesItems(Stream<T> input, Set<T> subset) {
+    Objects.requireNonNull(input, "input must not be null");
+    Objects.requireNonNull(subset, "subset must not be null");
     return Statefully.terminates(input, StateMachines.checkingSubset(subset));
   }
 

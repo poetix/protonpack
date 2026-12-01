@@ -16,6 +16,8 @@ import java.util.stream.Gatherer.Downstream;
 import java.util.stream.Gatherer.Integrator;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Protonpack's single-stream operations as {@link Gatherer}s, for use with {@link Stream#gather(Gatherer)}.
  * <p>
@@ -44,8 +46,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> takeWhileInclusive(Predicate<? super T> condition) {
-        Objects.requireNonNull(condition, "condition");
+    public static <T extends @Nullable Object> Gatherer<T, ?, T> takeWhileInclusive(Predicate<? super T> condition) {
+        Objects.requireNonNull(condition, "condition must not be null");
         return Gatherer.ofSequential(Integrator.<Void, T, T>of(
                 (_, element, downstream) -> downstream.push(element) && condition.test(element)));
     }
@@ -56,8 +58,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> takeUntil(Predicate<? super T> condition) {
-        Objects.requireNonNull(condition, "condition");
+    public static <T extends @Nullable Object> Gatherer<T, ?, T> takeUntil(Predicate<? super T> condition) {
+        Objects.requireNonNull(condition, "condition must not be null");
         return Gatherer.ofSequential(Integrator.<Void, T, T>of(
                 (_, element, downstream) -> !condition.test(element) && downstream.push(element)));
     }
@@ -68,8 +70,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> takeUntilInclusive(Predicate<? super T> condition) {
-        Objects.requireNonNull(condition, "condition");
+    public static <T extends @Nullable Object> Gatherer<T, ?, T> takeUntilInclusive(Predicate<? super T> condition) {
+        Objects.requireNonNull(condition, "condition must not be null");
         return Gatherer.ofSequential(Integrator.<Void, T, T>of(
                 (_, element, downstream) -> downstream.push(element) && !condition.test(element)));
     }
@@ -81,8 +83,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> skipWhileInclusive(Predicate<? super T> condition) {
-        Objects.requireNonNull(condition, "condition");
+    public static <T extends @Nullable Object> Gatherer<T, ?, T> skipWhileInclusive(Predicate<? super T> condition) {
+        Objects.requireNonNull(condition, "condition must not be null");
         return skipping(element -> !condition.test(element), true);
     }
 
@@ -92,8 +94,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> skipUntil(Predicate<? super T> condition) {
-        Objects.requireNonNull(condition, "condition");
+    public static <T extends @Nullable Object> Gatherer<T, ?, T> skipUntil(Predicate<? super T> condition) {
+        Objects.requireNonNull(condition, "condition must not be null");
         return skipping(condition, false);
     }
 
@@ -104,8 +106,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> skipUntilInclusive(Predicate<? super T> condition) {
-        Objects.requireNonNull(condition, "condition");
+    public static <T extends @Nullable Object> Gatherer<T, ?, T> skipUntilInclusive(Predicate<? super T> condition) {
+        Objects.requireNonNull(condition, "condition must not be null");
         return skipping(condition, true);
     }
 
@@ -113,7 +115,7 @@ public final class StreamGatherers {
         private boolean skipping = true;
     }
 
-    private static <T> Gatherer<T, ?, T> skipping(Predicate<? super T> stopSkippingAt, boolean inclusive) {
+    private static <T extends @Nullable Object> Gatherer<T, ?, T> skipping(Predicate<? super T> stopSkippingAt, boolean inclusive) {
         return Gatherer.ofSequential(
                 SkipState::new,
                 Integrator.<SkipState, T, T>ofGreedy((state, element, downstream) -> {
@@ -140,7 +142,7 @@ public final class StreamGatherers {
      * @return The gatherer.
      * @throws IllegalArgumentException if windowSize is not positive.
      */
-    public static <T> Gatherer<T, ?, List<T>> windowed(int windowSize) {
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> windowed(int windowSize) {
         return windowed(windowSize, 1, false);
     }
 
@@ -153,7 +155,7 @@ public final class StreamGatherers {
      * @return The gatherer.
      * @throws IllegalArgumentException if windowSize or skip is not positive.
      */
-    public static <T> Gatherer<T, ?, List<T>> windowed(int windowSize, int skip) {
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> windowed(int windowSize, int skip) {
         return windowed(windowSize, skip, false);
     }
 
@@ -168,7 +170,7 @@ public final class StreamGatherers {
      * @return The gatherer.
      * @throws IllegalArgumentException if windowSize or skip is not positive.
      */
-    public static <T> Gatherer<T, ?, List<T>> windowed(int windowSize, int skip, boolean allowLesserSize) {
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> windowed(int windowSize, int skip, boolean allowLesserSize) {
         if (windowSize <= 0) {
             throw new IllegalArgumentException("Positive window size expected, was: " + windowSize);
         }
@@ -219,8 +221,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, List<T>> aggregate(BiPredicate<? super T, ? super T> sameGroup) {
-        Objects.requireNonNull(sameGroup, "sameGroup");
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> aggregate(BiPredicate<? super T, ? super T> sameGroup) {
+        Objects.requireNonNull(sameGroup, "sameGroup must not be null");
         return aggregateOnListCondition((group, element) -> sameGroup.test(group.getLast(), element));
     }
 
@@ -231,8 +233,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, List<T>> aggregateOnListCondition(BiPredicate<? super List<T>, ? super T> sameGroup) {
-        Objects.requireNonNull(sameGroup, "sameGroup");
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> aggregateOnListCondition(BiPredicate<? super List<T>, ? super T> sameGroup) {
+        Objects.requireNonNull(sameGroup, "sameGroup must not be null");
 
         final class Group {
             private List<T> current = new ArrayList<>();
@@ -277,8 +279,8 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, List<T>> groupRuns(Comparator<? super T> comparator) {
-        Objects.requireNonNull(comparator, "comparator");
+    public static <T extends @Nullable Object> Gatherer<T, ?, List<T>> groupRuns(Comparator<? super T> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return aggregate((previous, current) -> comparator.compare(current, previous) == 0);
     }
 
@@ -289,7 +291,7 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, Indexed<T>> zipWithIndex() {
+    public static <T extends @Nullable Object> Gatherer<T, ?, Indexed<T>> zipWithIndex() {
         final class Counter {
             private long next;
         }
@@ -309,8 +311,8 @@ public final class StreamGatherers {
      * @param <O> The type of the outputs.
      * @return The gatherer.
      */
-    public static <S, I, O> Gatherer<I, ?, O> stateful(StateMachine<S, I, O> stateMachine) {
-        Objects.requireNonNull(stateMachine, "stateMachine");
+    public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> Gatherer<I, ?, O> stateful(StateMachine<S, I, O> stateMachine) {
+        Objects.requireNonNull(stateMachine, "stateMachine must not be null");
 
         final class Machine {
             private S state = stateMachine.getInitialState();
@@ -337,7 +339,7 @@ public final class StreamGatherers {
                 });
     }
 
-    private static <O> boolean pushAll(Stream<O> outputs, Downstream<? super O> downstream) {
+    private static <O extends @Nullable Object> boolean pushAll(Stream<O> outputs, Downstream<? super O> downstream) {
         try (outputs) {
             return outputs.allMatch(downstream::push);
         }

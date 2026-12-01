@@ -3,7 +3,9 @@ package com.codepoetics.protonpack;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-final class PairSeq<T> implements Seq<T> {
+import org.jspecify.annotations.Nullable;
+
+final class PairSeq<T extends @Nullable Object> implements Seq<T> {
     private final T head;
     private final Seq<T> tail;
 
@@ -33,7 +35,7 @@ final class PairSeq<T> implements Seq<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         PairSeq<?> pairSeq = (PairSeq<?>) o;

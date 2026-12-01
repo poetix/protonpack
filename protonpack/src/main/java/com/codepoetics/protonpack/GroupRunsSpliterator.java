@@ -3,9 +3,12 @@ package com.codepoetics.protonpack;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Spliterator;
 import java.util.function.Consumer;
+
+import org.jspecify.annotations.Nullable;
 
 final class GroupRunsSpliterator<T> implements Spliterator<List<T>> {
 
@@ -13,7 +16,7 @@ final class GroupRunsSpliterator<T> implements Spliterator<List<T>> {
     private final Comparator<T> comparator;
 
     private Optional<T> last = Optional.empty();
-    private T current;
+    private @Nullable T current;
 
     GroupRunsSpliterator(Spliterator<T> source, Comparator<T> comparator) {
         this.source = source;
@@ -22,18 +25,20 @@ final class GroupRunsSpliterator<T> implements Spliterator<List<T>> {
 
     @Override
     public boolean tryAdvance(Consumer<? super List<T>> action) {
+        Objects.requireNonNull(action, "action must not be null");
         List<T> neighbours = new ArrayList<>();
         last.ifPresent(neighbours::add);
 
         while (source.tryAdvance(i -> current = i)) {
-            boolean runBroken = !itemBelongsToRun(current);
-            last = Optional.of(current);
+            T item = Objects.requireNonNull(current, "groupRuns does not support null elements");
+            boolean runBroken = !itemBelongsToRun(item);
+            last = Optional.of(item);
 
             if (runBroken) {
                 action.accept(neighbours);
                 return true;
             }
-            neighbours.add(current);
+            neighbours.add(item);
         }
         return flushRemainingNeighbours(action, neighbours);
     }
@@ -52,7 +57,7 @@ final class GroupRunsSpliterator<T> implements Spliterator<List<T>> {
     }
 
     @Override
-    public Spliterator<List<T>> trySplit() {
+    public @Nullable Spliterator<List<T>> trySplit() {
         return null;
     }
 

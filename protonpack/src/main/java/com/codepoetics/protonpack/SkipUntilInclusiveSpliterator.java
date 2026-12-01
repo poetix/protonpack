@@ -1,15 +1,18 @@
 package com.codepoetics.protonpack;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Skips items up to and including the first item that meets a condition.
  * (The non-inclusive case is {@link java.util.stream.Stream#dropWhile}.)
  */
-final class SkipUntilInclusiveSpliterator<T> implements Spliterator<T> {
+final class SkipUntilInclusiveSpliterator<T extends @Nullable Object> implements Spliterator<T> {
 
     private final Spliterator<T> source;
     private final Predicate<T> condition;
@@ -22,6 +25,7 @@ final class SkipUntilInclusiveSpliterator<T> implements Spliterator<T> {
 
     @Override
     public boolean tryAdvance(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         while (!conditionMet) {
             if (!source.tryAdvance(e -> conditionMet = condition.test(e))) {
                 return false;
@@ -32,6 +36,7 @@ final class SkipUntilInclusiveSpliterator<T> implements Spliterator<T> {
 
     @Override
     public void forEachRemaining(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         while (!conditionMet) {
             if (!source.tryAdvance(e -> conditionMet = condition.test(e))) {
                 return;
@@ -41,7 +46,7 @@ final class SkipUntilInclusiveSpliterator<T> implements Spliterator<T> {
     }
 
     @Override
-    public Spliterator<T> trySplit() {
+    public @Nullable Spliterator<T> trySplit() {
         return null;
     }
 

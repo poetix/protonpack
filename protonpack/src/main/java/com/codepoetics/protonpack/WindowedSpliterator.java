@@ -2,12 +2,15 @@ package com.codepoetics.protonpack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 
-final class WindowedSpliterator<T> implements Spliterator<List<T>> {
+import org.jspecify.annotations.Nullable;
 
-    static <T> WindowedSpliterator<T> over(Spliterator<T> source, int windowSize, int skip, boolean allowLesserSize) {
+final class WindowedSpliterator<T extends @Nullable Object> implements Spliterator<List<T>> {
+
+    static <T extends @Nullable Object> WindowedSpliterator<T> over(Spliterator<T> source, int windowSize, int skip, boolean allowLesserSize) {
         return new WindowedSpliterator<>(source, windowSize, skip, allowLesserSize);
     }
 
@@ -27,6 +30,7 @@ final class WindowedSpliterator<T> implements Spliterator<List<T>> {
 
     @Override
     public boolean tryAdvance(Consumer<? super List<T>> action) {
+        Objects.requireNonNull(action, "action must not be null");
         if (!windowSeeded) {
             seedWindow();
             windowSeeded = true;
@@ -63,7 +67,7 @@ final class WindowedSpliterator<T> implements Spliterator<List<T>> {
     }
 
     @Override
-    public Spliterator<List<T>> trySplit() {
+    public @Nullable Spliterator<List<T>> trySplit() {
         return null;
     }
 

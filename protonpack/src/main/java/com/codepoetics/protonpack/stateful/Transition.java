@@ -1,6 +1,9 @@
 package com.codepoetics.protonpack.stateful;
 
+import java.util.Objects;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a transition to a new state, together with zero or more outputs.
@@ -9,7 +12,16 @@ import java.util.stream.Stream;
  * @param <S> The type of the state to transition to.
  * @param <O> The type of the outputs from the transition.
  */
-public record Transition<S, O>(S newState, Stream<O> outputs) {
+public record Transition<S extends @Nullable Object, O extends @Nullable Object>(S newState, Stream<O> outputs) {
+
+  /**
+   * Creates a transition.
+   * @param newState The state to move to.
+   * @param outputs The outputs emitted by the transition.
+   */
+  public Transition {
+    Objects.requireNonNull(outputs, "outputs must not be null");
+  }
 
   /**
    * Create a transition to a new state with zero or more outputs.
@@ -20,7 +32,8 @@ public record Transition<S, O>(S newState, Stream<O> outputs) {
    * @return The constructed transition.
    */
   @SafeVarargs
-  public static <S, O> Transition<S, O> to(S newState, O... outputs) {
+  public static <S extends @Nullable Object, O extends @Nullable Object> Transition<S, O> to(S newState, O... outputs) {
+    Objects.requireNonNull(outputs, "outputs must not be null");
     return to(newState, Stream.of(outputs));
   }
 
@@ -32,7 +45,8 @@ public record Transition<S, O>(S newState, Stream<O> outputs) {
    * @param <O> The type of the outputs.
    * @return The constructed transition.
    */
-  public static <S, O> Transition<S, O> to(S newState, Stream<O> outputs) {
+  public static <S extends @Nullable Object, O extends @Nullable Object> Transition<S, O> to(S newState, Stream<O> outputs) {
+    Objects.requireNonNull(outputs, "outputs must not be null");
     return new Transition<>(newState, outputs);
   }
 

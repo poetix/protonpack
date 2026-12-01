@@ -1,9 +1,12 @@
 package com.codepoetics.protonpack;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
 
 class UnfoldSpliterator<T> implements Spliterator<T> {
 
@@ -21,13 +24,14 @@ class UnfoldSpliterator<T> implements Spliterator<T> {
 
     @Override
     public boolean tryAdvance(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         current.ifPresent(action);
         current = current.flatMap(generator);
         return current.isPresent();
     }
 
     @Override
-    public Spliterator<T> trySplit() {
+    public @Nullable Spliterator<T> trySplit() {
         return null;
     }
 

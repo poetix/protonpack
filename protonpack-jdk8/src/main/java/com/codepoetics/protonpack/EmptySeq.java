@@ -1,6 +1,8 @@
 package com.codepoetics.protonpack;
 
-final class EmptySeq<T> implements Seq<T> {
+import org.jspecify.annotations.Nullable;
+
+final class EmptySeq<T extends @Nullable Object> implements Seq<T> {
     @Override
     public T head() {
         throw new UnsupportedOperationException("Empty sequence has no head");
@@ -22,7 +24,7 @@ final class EmptySeq<T> implements Seq<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         return (o instanceof Seq) && ((Seq<?>) o).isEmpty();
     }
 

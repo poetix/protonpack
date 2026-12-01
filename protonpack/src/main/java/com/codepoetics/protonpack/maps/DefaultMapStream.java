@@ -9,15 +9,18 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Spliterator;
 import java.util.function.*;
 import java.util.stream.*;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Default implementation of a {@code MapStream<K, V>}.
  */
-final class DefaultMapStream<K, V> implements MapStream<K, V> {
+final class DefaultMapStream<K extends @Nullable Object, V extends @Nullable Object> implements MapStream<K, V> {
 
     private final Stream<Entry<K, V>> delegate;
 
@@ -57,6 +60,7 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public MapStream<K, V> onClose(Runnable closeHandler) {
+        Objects.requireNonNull(closeHandler, "closeHandler must not be null");
         return new DefaultMapStream<>(delegate.onClose(closeHandler));
     }
 
@@ -67,50 +71,59 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public MapStream<K, V> filter(Predicate<? super Entry<K, V>> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return new DefaultMapStream<>(delegate.filter(predicate));
     }
 
     @Override
-    public <R> Stream<R> map(Function<? super Entry<K, V>, ? extends R> mapper) {
+    public <R extends @Nullable Object> Stream<R> map(Function<? super Entry<K, V>, ? extends R> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.map(mapper);
     }
 
     @Override
     public IntStream mapToInt(ToIntFunction<? super Entry<K, V>> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.mapToInt(mapper);
     }
 
     @Override
     public LongStream mapToLong(ToLongFunction<? super Entry<K, V>> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.mapToLong(mapper);
     }
 
     @Override
     public DoubleStream mapToDouble(ToDoubleFunction<? super Entry<K, V>> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.mapToDouble(mapper);
     }
 
     @Override
-    public <R> Stream<R> flatMap(
+    public <R extends @Nullable Object> Stream<R> flatMap(
             Function<? super Entry<K, V>, ? extends Stream<? extends R>> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.flatMap(mapper);
     }
 
     @Override
     public IntStream flatMapToInt(
             Function<? super Entry<K, V>, ? extends IntStream> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.flatMapToInt(mapper);
     }
 
     @Override
     public LongStream flatMapToLong(
             Function<? super Entry<K, V>, ? extends LongStream> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.flatMapToLong(mapper);
     }
 
     @Override
     public DoubleStream flatMapToDouble(
             Function<? super Entry<K, V>, ? extends DoubleStream> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.flatMapToDouble(mapper);
     }
 
@@ -126,11 +139,13 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public MapStream<K, V> sorted(Comparator<? super Entry<K, V>> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return new DefaultMapStream<>(delegate.sorted(comparator));
     }
 
     @Override
     public MapStream<K, V> peek(Consumer<? super Entry<K, V>> action) {
+        Objects.requireNonNull(action, "action must not be null");
         return new DefaultMapStream<>(delegate.peek(action));
     }
 
@@ -146,11 +161,13 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public void forEach(Consumer<? super Entry<K, V>> action) {
+        Objects.requireNonNull(action, "action must not be null");
         delegate.forEach(action);
     }
 
     @Override
     public void forEachOrdered(Consumer<? super Entry<K, V>> action) {
+        Objects.requireNonNull(action, "action must not be null");
         delegate.forEachOrdered(action);
     }
 
@@ -161,46 +178,58 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public <A> A[] toArray(IntFunction<A[]> generator) {
+        Objects.requireNonNull(generator, "generator must not be null");
         return delegate.toArray(generator);
     }
 
     @Override
     public Entry<K, V> reduce(Entry<K, V> identity,
             BinaryOperator<Entry<K, V>> accumulator) {
+        Objects.requireNonNull(identity, "identity must not be null");
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
         return delegate.reduce(identity, accumulator);
     }
 
     @Override
     public Optional<Entry<K, V>> reduce(BinaryOperator<Entry<K, V>> accumulator) {
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
         return delegate.reduce(accumulator);
     }
 
     @Override
-    public <U> U reduce(U identity,
+    public <U extends @Nullable Object> U reduce(U identity,
             BiFunction<U, ? super Entry<K, V>, U> accumulator,
             BinaryOperator<U> combiner) {
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
         return delegate.reduce(identity, accumulator, combiner);
     }
 
     @Override
-    public <R> R collect(Supplier<R> supplier,
+    public <R extends @Nullable Object> R collect(Supplier<R> supplier,
             BiConsumer<R, ? super Entry<K, V>> accumulator,
                     BiConsumer<R, R> combiner) {
+        Objects.requireNonNull(supplier, "supplier must not be null");
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
         return delegate.collect(supplier, accumulator, combiner);
     }
 
     @Override
     public <R, A> R collect(Collector<? super Entry<K, V>, A, R> collector) {
+        Objects.requireNonNull(collector, "collector must not be null");
         return delegate.collect(collector);
     }
 
     @Override
     public Optional<Entry<K, V>> min(Comparator<? super Entry<K, V>> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return delegate.min(comparator);
     }
 
     @Override
     public Optional<Entry<K, V>> max(Comparator<? super Entry<K, V>> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return delegate.max(comparator);
     }
 
@@ -211,16 +240,19 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public boolean anyMatch(Predicate<? super Entry<K, V>> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return delegate.anyMatch(predicate);
     }
 
     @Override
     public boolean allMatch(Predicate<? super Entry<K, V>> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return delegate.allMatch(predicate);
     }
 
     @Override
     public boolean noneMatch(Predicate<? super Entry<K, V>> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return delegate.noneMatch(predicate);
     }
 
@@ -236,16 +268,19 @@ final class DefaultMapStream<K, V> implements MapStream<K, V> {
 
     @Override
     public MapStream<K, V> takeWhile(Predicate<? super Entry<K, V>> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return new DefaultMapStream<>(delegate.takeWhile(predicate));
     }
 
     @Override
     public MapStream<K, V> dropWhile(Predicate<? super Entry<K, V>> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return new DefaultMapStream<>(delegate.dropWhile(predicate));
     }
 
     @Override
-    public <R> Stream<R> mapMulti(BiConsumer<? super Entry<K, V>, ? super Consumer<R>> mapper) {
+    public <R extends @Nullable Object> Stream<R> mapMulti(BiConsumer<? super Entry<K, V>, ? super Consumer<R>> mapper) {
+        Objects.requireNonNull(mapper, "mapper must not be null");
         return delegate.mapMulti(mapper);
     }
 

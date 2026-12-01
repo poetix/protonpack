@@ -7,12 +7,16 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * An immutable ring buffer of the last {@code size} items seen.
  */
-record Window<T>(int size, int count, int index, List<T> contents) {
+record Window<T extends @Nullable Object>(int size, int count, int index, List<T> contents) {
 
-  static <T> Window<T> initialise(int size) {
+  // Empty slots hold null until the window fills, and reduce() reads the contents only once it has.
+  @SuppressWarnings("NullAway")
+  static <T extends @Nullable Object> Window<T> initialise(int size) {
     return new Window<>(size, 0, 0, Collections.nCopies(size, null));
   }
 

@@ -1,12 +1,15 @@
 package com.codepoetics.protonpack.collectors;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Utility class providing some collectors.
@@ -24,6 +27,7 @@ public final class CollectorUtils {
      * @return The collector.
      */
     public static <T, Y extends Comparable<Y>> Collector<T, ?, Optional<T>> maxBy(Function<T, Y> projection) {
+        Objects.requireNonNull(projection, "projection must not be null");
         return maxBy(projection, Comparable::compareTo);
     }
 
@@ -38,6 +42,8 @@ public final class CollectorUtils {
      */
     public static <T, Y> Collector<T, ?, Optional<T>>
     maxBy(Function<T, Y> projection, Comparator<Y> comparator) {
+        Objects.requireNonNull(projection, "projection must not be null");
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return Collectors.maxBy((a, b) -> {
             Y element1 = projection.apply(a);
             Y element2 = projection.apply(b);
@@ -54,6 +60,7 @@ public final class CollectorUtils {
      * @return The collector.
      */
     public static <T, Y extends Comparable<Y>> Collector<T, ?, Optional<T>> minBy(Function<T, Y> projection) {
+        Objects.requireNonNull(projection, "projection must not be null");
         return minBy(projection, Comparable::compareTo);
     }
 
@@ -68,6 +75,8 @@ public final class CollectorUtils {
      */
     public static <T, Y> Collector<T, ?, Optional<T>>
     minBy(Function<T, Y> projection, Comparator<Y> comparator) {
+        Objects.requireNonNull(projection, "projection must not be null");
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return Collectors.minBy((a, b) -> {
             Y element1 = projection.apply(a);
             Y element2 = projection.apply(b);
@@ -83,7 +92,7 @@ public final class CollectorUtils {
      * @param <T> The type of the items in the stream.
      * @return The collector.
      */
-    public static <T> Collector<T, AtomicReference<T>, Optional<T>> unique() {
+    public static <T> Collector<@Nullable T, AtomicReference<@Nullable T>, Optional<T>> unique() {
         return Collector.of(
                 AtomicReference::new,
                 CollectorUtils::uniqueAccumulate,
@@ -99,7 +108,7 @@ public final class CollectorUtils {
      * @param <T> The type of the items in the stream.
      * @return The collector.
      */
-    public static <T> Collector<T, AtomicReference<T>, T> uniqueNullable() {
+    public static <T> Collector<@Nullable T, AtomicReference<@Nullable T>, @Nullable T> uniqueNullable() {
         return Collector.of(
                 AtomicReference::new,
                 CollectorUtils::uniqueAccumulate,
@@ -108,7 +117,7 @@ public final class CollectorUtils {
         );
     }
 
-    private static <T> void uniqueAccumulate(AtomicReference<T> a, T t) {
+    private static <T> void uniqueAccumulate(AtomicReference<@Nullable T> a, @Nullable T t) {
         if (t == null) {
             return;
         }
@@ -117,7 +126,7 @@ public final class CollectorUtils {
         }
     }
 
-    private static <T> AtomicReference<T> uniqueCombine(AtomicReference<T> a1, AtomicReference<T> a2) {
+    private static <T> AtomicReference<@Nullable T> uniqueCombine(AtomicReference<@Nullable T> a1, AtomicReference<@Nullable T> a2) {
         uniqueAccumulate(a1, a2.get());
         return a1;
     }
@@ -128,7 +137,7 @@ public final class CollectorUtils {
      * @param <T> The type of partial result you don't intend to combine.
      * @return A combiner that throws an exception instead of combining.
      */
-    public static <T> BinaryOperator<T> noCombiner() {
+    public static <T extends @Nullable Object> BinaryOperator<T> noCombiner() {
         return (t1, t2) -> {
             throw new UnsupportedOperationException("No combiner supplied for merging parallel results");
         };

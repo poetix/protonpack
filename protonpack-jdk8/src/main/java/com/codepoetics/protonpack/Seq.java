@@ -2,20 +2,23 @@ package com.codepoetics.protonpack;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A sequence of values represented as nested cons pairs.
  * @param <T> The type of the values in the sequence.
  */
-public interface Seq<T> extends Streamable<T> {
+public interface Seq<T extends @Nullable Object> extends Streamable<T> {
     /**
      * Creates an empty sequence.
      * @param <T> The type of the values in the sequence.
      * @return The empty sequence.
      */
-    static <T> Seq<T> empty() {
+    static <T extends @Nullable Object> Seq<T> empty() {
         return new EmptySeq<>();
     }
 
@@ -25,7 +28,7 @@ public interface Seq<T> extends Streamable<T> {
      * @param <T> The type of the values in the sequence.
      * @return The created sequence.
      */
-    static <T> Seq<T> singleton(T item) {
+    static <T extends @Nullable Object> Seq<T> singleton(T item) {
         return new PairSeq<>(item, empty());
     }
 
@@ -36,7 +39,8 @@ public interface Seq<T> extends Streamable<T> {
      * @return The created sequence.
      */
     @SafeVarargs
-    static <T> Seq<T> of(T...items) {
+    static <T extends @Nullable Object> Seq<T> of(T...items) {
+        Objects.requireNonNull(items, "items must not be null");
         return of(Stream.of(items)).reverse();
     }
 
@@ -46,7 +50,8 @@ public interface Seq<T> extends Streamable<T> {
      * @param <T> The type of the items.
      * @return The created sequence.
      */
-    static <T> Seq<T> of(List<T> list) {
+    static <T extends @Nullable Object> Seq<T> of(List<T> list) {
+        Objects.requireNonNull(list, "list must not be null");
         return of(list.stream()).reverse();
     }
 
@@ -57,7 +62,8 @@ public interface Seq<T> extends Streamable<T> {
      * @param <T> The type of the items.
      * @return The created sequence.
      */
-    static <T> Seq<T> of(Collection<T> collection) {
+    static <T extends @Nullable Object> Seq<T> of(Collection<T> collection) {
+        Objects.requireNonNull(collection, "collection must not be null");
         return of(collection.stream());
     }
 
@@ -67,7 +73,8 @@ public interface Seq<T> extends Streamable<T> {
      * @param <T> The type of the items.
      * @return The created sequence.
      */
-    static <T> Seq<T> of(Stream<T> stream) {
+    static <T extends @Nullable Object> Seq<T> of(Stream<T> stream) {
+        Objects.requireNonNull(stream, "stream must not be null");
         return stream.reduce(empty(), Seq::cons, Seq::append);
     }
 
@@ -106,6 +113,7 @@ public interface Seq<T> extends Streamable<T> {
      * @return The two sequences concatenated.
      */
     default Seq<T> append(Seq<T> items) {
+        Objects.requireNonNull(items, "items must not be null");
         return concat(items).toSeq().reverse();
     }
 

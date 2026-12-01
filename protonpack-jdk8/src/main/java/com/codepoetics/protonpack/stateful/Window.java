@@ -6,9 +6,13 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-final class Window<T> {
+import org.jspecify.annotations.Nullable;
 
-  static <T> Window<T> initialise(int size) {
+final class Window<T extends @Nullable Object> {
+
+  // Empty slots hold null until the window fills, and reduce() reads the contents only once it has.
+  @SuppressWarnings("NullAway")
+  static <T extends @Nullable Object> Window<T> initialise(int size) {
     List<T> initialContents = new ArrayList<>(size);
     IntStream.range(0, size).forEach(i -> initialContents.add(null));
     return new Window<>(size, 0, 0, initialContents);

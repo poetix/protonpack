@@ -2,12 +2,14 @@ package com.codepoetics.protonpack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
+import org.jspecify.annotations.Nullable;
 
-final class AggregatingSpliterator<I> implements Spliterator<List<I>> {
+final class AggregatingSpliterator<I extends @Nullable Object> implements Spliterator<List<I>> {
 
     private final Spliterator<I> source;
     private final BiPredicate<List<I>, I> condition;
@@ -22,6 +24,7 @@ final class AggregatingSpliterator<I> implements Spliterator<List<I>> {
 
     @Override
     public boolean tryAdvance(Consumer<? super List<I>> action) {
+        Objects.requireNonNull(action, "action must not be null");
         boolean hadElements;
         do {
             hadElements = source.tryAdvance(curElem -> {
@@ -46,7 +49,7 @@ final class AggregatingSpliterator<I> implements Spliterator<List<I>> {
     }
 
     @Override
-    public Spliterator<List<I>> trySplit() {
+    public @Nullable Spliterator<List<I>> trySplit() {
         return null;
     }
 

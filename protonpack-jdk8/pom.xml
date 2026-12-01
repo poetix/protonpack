@@ -49,6 +49,17 @@
     <build>
         <plugins>
             <plugin>
+                <!-- JSpecify's @NullMarked targets ElementType.MODULE, which Java 8 does not have, so javadoc on the
+                     Java 8 platform warns about every @NullMarked package and failOnWarnings stops the build.
+                     The source is still Java 8 (the compiler checks that); javadoc only reads it against a newer
+                     platform API. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <release>11</release>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <executions>

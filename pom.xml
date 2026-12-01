@@ -48,6 +48,12 @@
         <junit6.version>6.1.3</junit6.version>
         <hamcrest.version>3.0</hamcrest.version>
 
+        <!-- Nullness: JSpecify annotations, checked at compile time by NullAway running in Error Prone.
+             Error Prone needs JDK 21+ to run; the bytecode targets are unaffected. -->
+        <jspecify.version>1.0.1</jspecify.version>
+        <error-prone.version>2.53.0</error-prone.version>
+        <nullaway.version>0.14.4</nullaway.version>
+
         <!-- JVM used to run each module's tests; override to test on an older runtime,
              e.g. -Dprotonpack-jdk8.test.jvm=/path/to/jdk8/bin/java -->
         <test.jvm>${java.home}/bin/java</test.jvm>
@@ -67,7 +73,19 @@
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+        <pitest-maven.version>1.30.2</pitest-maven.version>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
     </properties>
+
+    <dependencies>
+        <!-- Nullness annotations on the public API. Not needed at runtime, but kept on the compile classpath of
+             consumers so that their own nullness checkers can read them. -->
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+        </dependency>
+    </dependencies>
 
     <build>
         <pluginManagement>
@@ -94,7 +112,33 @@
                             <arg>-Xlint:-serial</arg>
                         </compilerArgs>
                         <showWarnings>true</showWarnings>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>com.google.errorprone</groupId>
+                                <artifactId>error_prone_core</artifactId>
+                                <version>${error-prone.version}</version>
+                            </path>
+                            <path>
+                                <groupId>com.uber.nullaway</groupId>
+                                <artifactId>nullaway</artifactId>
+                                <version>${nullaway.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
                     </configuration>
+                    <executions>
+                        <execution>
+                            <!-- NullAway checks main code only: every @NullMarked package, which is all of them.
+                                 The flags that let Error Prone run inside javac are in .mvn/jvm.config. -->
+                            <id>default-compile</id>
+                            <configuration>
+                                <compilerArgs combine.children="append">
+                                    <arg>-XDcompilePolicy=simple</arg>                                    <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+                                    <arg>--should-stop=ifError=FLOW</arg>
+                                    <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>
+                                </compilerArgs>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -169,8 +213,8 @@
                                     <version>[3.9,)</version>
                                 </requireMavenVersion>
                                 <requireJavaVersion>
-                                    <message>Build with JDK 17 or later (JDK 25 also builds protonpack-gatherers). Older runtimes can still run the tests: see README.</message>
-                                    <version>[17,)</version>
+                                    <message>Build with JDK 21 or later (JDK 25 also builds protonpack-gatherers). Older runtimes can still run the tests: see README.</message>
+                                    <version>[21,)</version>
                                 </requireJavaVersion>
                                 <dependencyConvergence/>
                             </rules>
@@ -268,6 +312,51 @@
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>false</autoPublish>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <!-- Mutation testing with PIT: mvn -Ppitest test (use JDK 25 to include protonpack-gatherers).
+                 Reports go to each module's target/pit-reports. -->
+            <id>pitest</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>${pitest-maven.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>${pitest-junit5-plugin.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>com.codepoetics.protonpack.*</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>com.codepoetics.protonpack.*</param>
+                            </targetTests>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
+                            <timestampedReports>false</timestampedReports>
+                            <threads>4</threads>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>mutation-coverage</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>

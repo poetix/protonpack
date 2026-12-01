@@ -1,6 +1,9 @@
 package com.codepoetics.protonpack.functions;
 
+import java.util.Objects;
 import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A function of three arguments, used by
@@ -11,7 +14,7 @@ import java.util.function.Function;
  * @param <R> The type of the result.
  */
 @FunctionalInterface
-public interface TriFunction<A,B,C,R> {
+public interface TriFunction<A extends @Nullable Object, B extends @Nullable Object, C extends @Nullable Object, R extends @Nullable Object> {
 
     /**
      * Applies this function to the given arguments.
@@ -28,8 +31,9 @@ public interface TriFunction<A,B,C,R> {
      * @param <V> The type of the result of {@code after}.
      * @return The composed function.
      */
-    default <V> TriFunction<A, B, C, V> andThen(
+    default <V extends @Nullable Object> TriFunction<A, B, C, V> andThen(
             Function<? super R, ? extends V> after) {
+        Objects.requireNonNull(after, "after must not be null");
         return (A a, B b, C c) -> after.apply(apply(a, b, c));
     }
 }

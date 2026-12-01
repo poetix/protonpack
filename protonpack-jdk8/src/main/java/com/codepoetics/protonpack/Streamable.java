@@ -6,18 +6,20 @@ import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A source of Streams that can be repeatedly streamed.
  * @param <T> The type over which the streamable's streams stream.
  */
-public interface Streamable<T> extends Supplier<Stream<T>> {
+public interface Streamable<T extends @Nullable Object> extends Supplier<Stream<T>> {
 
     /**
      * Gets an empty streamable.
      * @param <T> The type of the values that aren't in the streamable's streams.
      * @return An empty streamable.
      */
-    static <T> Streamable<T> empty() {
+    static <T extends @Nullable Object> Streamable<T> empty() {
         return Stream::empty;
     }
 
@@ -27,7 +29,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <T> The type over which the streamable's streams stream.
      * @return The streamable.
      */
-    static <T> Streamable<T> of(Supplier<Stream<T>> streamable) {
+    static <T extends @Nullable Object> Streamable<T> of(Supplier<Stream<T>> streamable) {
+        Objects.requireNonNull(streamable, "streamable must not be null");
         return streamable::get;
     }
 
@@ -38,7 +41,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return The streamable.
      */
     @SafeVarargs
-    static <T> Streamable<T> of(T...items) {
+    static <T extends @Nullable Object> Streamable<T> of(T...items) {
+        Objects.requireNonNull(items, "items must not be null");
         return () -> Stream.of(items);
     }
 
@@ -48,7 +52,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <T> The type of the values in the collection.
      * @return The streamable.
      */
-    static <T> Streamable<T> of(Collection<T> collection) {
+    static <T extends @Nullable Object> Streamable<T> of(Collection<T> collection) {
+        Objects.requireNonNull(collection, "collection must not be null");
         return collection::stream;
     }
 
@@ -58,7 +63,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <T> The type of the values in the iterable.
      * @return The streamable.
      */
-    static <T> Streamable<T> of(Iterable<T> iterable) {
+    static <T extends @Nullable Object> Streamable<T> of(@Nullable Iterable<T> iterable) {
         return () -> StreamUtils.ofNullable(iterable);
     }
 
@@ -69,6 +74,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return The streamable.
      */
     static <T> Streamable<T> of(Optional<T> optional) {
+        Objects.requireNonNull(optional, "optional must not be null");
         return () -> StreamUtils.stream(optional);
     }
 
@@ -79,7 +85,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return A streamable which streams over the concatenation of the streams produced by all the source streamables.
      */
     @SafeVarargs
-    static <T> Streamable<T> ofAll(Streamable<T>...streamables) {
+    static <T extends @Nullable Object> Streamable<T> ofAll(Streamable<T>...streamables) {
+        Objects.requireNonNull(streamables, "streamables must not be null");
         return () -> Stream.of(streamables).flatMap(Streamable::stream);
     }
 
@@ -97,6 +104,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return A concatenated streamable, which streams over the concatenation of the streams produces by its source streamables.
      */
     default Streamable<T> concat(Streamable<T> streamable) {
+        Objects.requireNonNull(streamable, "streamable must not be null");
         return () -> Stream.concat(stream(), streamable.stream());
     }
 
@@ -106,7 +114,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <T2> The type of the streams produced by the transformation.
      * @return A streamable which produces the transformed streams.
      */
-    default <T2> Streamable<T2> transform(Function<Stream<T>, Stream<T2>> transformer) {
+    default <T2 extends @Nullable Object> Streamable<T2> transform(Function<Stream<T>, Stream<T2>> transformer) {
+        Objects.requireNonNull(transformer, "transformer must not be null");
         return () -> transformer.apply(stream());
     }
 
@@ -116,7 +125,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <T2> The mapped-to type.
      * @return A streamable which produces the transformed streams.
      */
-    default <T2> Streamable<T2> map(Function<? super T, ? extends T2> f) {
+    default <T2 extends @Nullable Object> Streamable<T2> map(Function<? super T, ? extends T2> f) {
+        Objects.requireNonNull(f, "f must not be null");
         return transform(s -> s.map(f));
     }
 
@@ -126,7 +136,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <T2> The flatmapped-to type.
      * @return A streamable which produces the transformed streams.
      */
-    default <T2> Streamable<T2> flatMap(Function<? super T, Stream<? extends T2>> f) {
+    default <T2 extends @Nullable Object> Streamable<T2> flatMap(Function<? super T, Stream<? extends T2>> f) {
+        Objects.requireNonNull(f, "f must not be null");
         return transform(s -> s.flatMap(f));
     }
 
@@ -136,6 +147,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return A streamable which produces the transformed streams.
      */
     default Streamable<T> filter(Predicate<? super T> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return transform(s -> s.filter(predicate));
     }
 
@@ -146,6 +158,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return A streamable which produces the transformed streams.
      */
     default Streamable<T> reject(Predicate<? super T> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
         return transform(s -> s.filter(predicate.negate()));
     }
 
@@ -155,6 +168,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return A streamable which produces the transformed streams.
      */
     default Streamable<T> sorted(Comparator<? super T> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return () -> stream().sorted(comparator);
     }
 
@@ -181,6 +195,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param action The action to apply to each stream element.
      */
     default void forEach(Consumer<T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         stream().forEach(action);
     }
 
@@ -189,6 +204,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param action The action to apply to each stream element.
      */
     default void forEachOrdered(Consumer<T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         stream().forEachOrdered(action);
     }
 
@@ -198,7 +214,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <O> The output type of the collector.
      * @return The collected result.
      */
-    default <O> O collect(Collector<T, ?, O> collector) {
+    default <O extends @Nullable Object> O collect(Collector<T, ?, O> collector) {
+        Objects.requireNonNull(collector, "collector must not be null");
         return stream().collect(collector);
     }
 
@@ -226,6 +243,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @throws IllegalStateException if two values have the same key.
      */
     default <K> Map<K, T> toMap(Function<? super T, ? extends K> indexFunction) {
+        Objects.requireNonNull(indexFunction, "indexFunction must not be null");
         return collect(Collectors.toMap(indexFunction, v -> v));
     }
 
@@ -239,6 +257,8 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @throws IllegalStateException if two values have the same key.
      */
     default <K, V> Map<K, V> toMap(Function<? super T, ? extends K> keyFunction, Function<? super T, ? extends V> valueFunction) {
+        Objects.requireNonNull(keyFunction, "keyFunction must not be null");
+        Objects.requireNonNull(valueFunction, "valueFunction must not be null");
         return collect(Collectors.toMap(keyFunction, valueFunction));
     }
 
@@ -248,6 +268,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return The collected result.
      */
     default T[] toArray(IntFunction<T[]> arrayConstructor) {
+        Objects.requireNonNull(arrayConstructor, "arrayConstructor must not be null");
         return stream().toArray(arrayConstructor);
     }
 
@@ -267,7 +288,9 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <U> The type of the result.
      * @return The reduced result.
      */
-    default <U> U reduce(U identity, BiFunction<U, T, U> accumulator, BinaryOperator<U> combiner){
+    default <U extends @Nullable Object> U reduce(U identity, BiFunction<U, T, U> accumulator, BinaryOperator<U> combiner){
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
         return get().reduce(identity, accumulator, combiner);
     }
 
@@ -277,6 +300,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return The reduced result.
      */
     default Optional<T> reduce(BinaryOperator<T> accumulator) {
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
         return get().reduce(accumulator);
     }
 
@@ -287,6 +311,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return The reduced result.
      */
     default T reduce(T identity, BinaryOperator<T> accumulator) {
+        Objects.requireNonNull(accumulator, "accumulator must not be null");
         return get().reduce(identity, accumulator);
     }
 

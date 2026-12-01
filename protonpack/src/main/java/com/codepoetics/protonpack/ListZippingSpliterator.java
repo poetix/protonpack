@@ -2,15 +2,18 @@ package com.codepoetics.protonpack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+
 import static java.util.function.Predicate.isEqual;
 
-final class ListZippingSpliterator<T, O> implements Spliterator<O> {
+final class ListZippingSpliterator<T extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
 
-    static <T, O> Spliterator<O> zipping(List<Spliterator<T>> spliterators, Function<List<T>, O> combiner) {
+    static <T extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(List<Spliterator<T>> spliterators, Function<List<T>, O> combiner) {
         return new ListZippingSpliterator<>(spliterators, combiner);
     }
 
@@ -24,6 +27,7 @@ final class ListZippingSpliterator<T, O> implements Spliterator<O> {
 
     @Override
     public boolean tryAdvance(Consumer<? super O> action) {
+        Objects.requireNonNull(action, "action must not be null");
         if (spliterators.isEmpty()) {
             return false;
         }
@@ -38,7 +42,7 @@ final class ListZippingSpliterator<T, O> implements Spliterator<O> {
     }
 
     @Override
-    public Spliterator<O> trySplit() {
+    public @Nullable Spliterator<O> trySplit() {
         return null;
     }
 

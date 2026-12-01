@@ -1,5 +1,7 @@
 package com.codepoetics.protonpack.stateful;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A value tagged with the state a {@link TaggingStateMachine} was in after receiving it.
  * @param tag The tag.
@@ -7,7 +9,7 @@ package com.codepoetics.protonpack.stateful;
  * @param <S> The type of the tag.
  * @param <T> The type of the value.
  */
-public record TaggedValue<S, T>(S tag, T value) {
+public record TaggedValue<S extends @Nullable Object, T extends @Nullable Object>(S tag, T value) {
 
   /**
    * Tag a value.
@@ -17,7 +19,7 @@ public record TaggedValue<S, T>(S tag, T value) {
    * @param <T> The type of the value.
    * @return The tagged value.
    */
-  public static <S, T> TaggedValue<S, T> of(S tag, T value) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> TaggedValue<S, T> of(S tag, T value) {
     return new TaggedValue<>(tag, value);
   }
 

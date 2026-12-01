@@ -2,12 +2,14 @@ package com.codepoetics.protonpack.stateful;
 
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A value tagged with the state a {@link TaggingStateMachine} was in after receiving it.
  * @param <S> The type of the tag.
  * @param <T> The type of the value.
  */
-public final class TaggedValue<S, T> {
+public final class TaggedValue<S extends @Nullable Object, T extends @Nullable Object> {
 
   /**
    * Tag a value.
@@ -17,7 +19,7 @@ public final class TaggedValue<S, T> {
    * @param <T> The type of the value.
    * @return The tagged value.
    */
-  public static <S, T> TaggedValue<S, T> of(S tag, T value) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> TaggedValue<S, T> of(S tag, T value) {
     return new TaggedValue<>(tag, value);
   }
 
@@ -46,7 +48,7 @@ public final class TaggedValue<S, T> {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     return this == o
         || (o instanceof TaggedValue
     && Objects.equals(((TaggedValue) o).tag, tag)

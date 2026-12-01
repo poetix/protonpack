@@ -6,6 +6,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A state machine assembled from functions, as created by
  * {@link StateMachine#create(java.util.function.Supplier, java.util.function.BiFunction, java.util.function.Predicate, java.util.function.Function)}.
@@ -13,7 +15,7 @@ import java.util.stream.Stream;
  * @param <I> The type of the inputs.
  * @param <O> The type of the outputs.
  */
-public class ComposedStateMachine<S, I, O> implements StateMachine<S, I, O> {
+public class ComposedStateMachine<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> implements StateMachine<S, I, O> {
 
   private final Supplier<S> initialStateSupplier;
   private final BiFunction<S, I, Transition<S, O>> transitionFunction;

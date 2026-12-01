@@ -15,9 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The JDK that runs Maven and the protonpack (Java 17) tests.
+        # The JDK that runs Maven. Error Prone (NullAway) needs 21+.
         # protonpack-gatherers is only built on 25+.
-        java: [17, 21, 25]
+        java: [21, 25]
     steps:
       - uses: actions/checkout@v7
 
@@ -27,11 +27,15 @@ jobs:
           # The last version listed becomes the default JAVA_HOME.
           java-version: |
             8
+            17
             ${{ matrix.java }}
           cache: maven
 
-      - name: Build and test (protonpack-jdk8 tests run on Java 8)
-        run: mvn -B -ntp verify -Dprotonpack-jdk8.test.jvm="$JAVA_HOME_8_X64/bin/java"
+      - name: Build and test (protonpack-jdk8 tests run on Java 8, protonpack tests on Java 17)
+        run: >-
+          mvn -B -ntp verify
+          -Dprotonpack-jdk8.test.jvm="$JAVA_HOME_8_X64/bin/java"
+          -Dprotonpack.test.jvm="$JAVA_HOME_17_X64/bin/java"
 
       - name: Check javadoc (every public element documented, no doclint warnings)
         if: matrix.java == 25

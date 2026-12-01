@@ -1,7 +1,10 @@
 package com.codepoetics.protonpack.stateful;
 
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 // The state type is internal: callers use this machine via Statefully.window or StateMachines, never naming Window.
 /**
@@ -10,7 +13,7 @@ import java.util.stream.Stream;
  * @param <R> The type of the reducer's result.
  */
 @SuppressWarnings("exports")
-public final class WindowingStateMachine<T, R> implements StateMachine<Window<T>, T, R> {
+public final class WindowingStateMachine<T extends @Nullable Object, R extends @Nullable Object> implements StateMachine<Window<T>, T, R> {
 
   private final int size;
   private final Function<Stream<T>, R> reducer;
@@ -22,6 +25,7 @@ public final class WindowingStateMachine<T, R> implements StateMachine<Window<T>
 
   @Override
   public Transition<Window<T>, R> apply(Window<T> window, T item) {
+    Objects.requireNonNull(window, "window must not be null");
     Window<T> newWindow = window.add(item);
     return Transition.to(newWindow, newWindow.reduce(reducer));
   }

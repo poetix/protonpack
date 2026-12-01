@@ -1,12 +1,15 @@
 package com.codepoetics.protonpack.stateful;
 
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
-final class StatefulSpliterator<S, I, O> implements Spliterator<Stream<O>> {
+import org.jspecify.annotations.Nullable;
 
-  static <S, I, O> StatefulSpliterator<S, I, O> over(Stream<I> inputStream, StateMachine<S, I, O> stateMachine) {
+final class StatefulSpliterator<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> implements Spliterator<Stream<O>> {
+
+  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StatefulSpliterator<S, I, O> over(Stream<I> inputStream, StateMachine<S, I, O> stateMachine) {
     return new StatefulSpliterator<>(inputStream.spliterator(), stateMachine.getInitialState(), stateMachine);
   }
 
@@ -27,6 +30,7 @@ final class StatefulSpliterator<S, I, O> implements Spliterator<Stream<O>> {
 
   @Override
   public boolean tryAdvance(Consumer<? super Stream<O>> action) {
+    Objects.requireNonNull(action, "action must not be null");
     return !isFinished
         && !stateMachine.isTerminal(state)
         && (inputSpliterator.tryAdvance(input -> acceptInput(input, action))
@@ -47,7 +51,7 @@ final class StatefulSpliterator<S, I, O> implements Spliterator<Stream<O>> {
   }
 
   @Override
-  public Spliterator<Stream<O>> trySplit() {
+  public @Nullable Spliterator<Stream<O>> trySplit() {
     return null;
   }
 

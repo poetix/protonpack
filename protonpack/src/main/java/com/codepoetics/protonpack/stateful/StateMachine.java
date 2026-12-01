@@ -1,10 +1,13 @@
 package com.codepoetics.protonpack.stateful;
 
+import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A state machine that receives items from an input stream and performs a state transition for each item, emitting zero or more outputs.
@@ -12,7 +15,7 @@ import java.util.stream.Stream;
  * @param <I> The type of the inputs.
  * @param <O> The type of the outputs.
  */
-public interface StateMachine<S, I, O> {
+public interface StateMachine<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> {
 
   /**
    * Use the given transition function to create a state machine that never terminates, and releases no final outputs at the end of processing.
@@ -23,7 +26,9 @@ public interface StateMachine<S, I, O> {
    * @param <O> The type of the outputs.
    * @return The constructed state machine.
    */
-  static <S, I, O> StateMachine<S, I, O> create(Supplier<S> initialState, BiFunction<S, I, Transition<S, O>> transitionFunction) {
+  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(Supplier<S> initialState, BiFunction<S, I, Transition<S, O>> transitionFunction) {
+    Objects.requireNonNull(initialState, "initialState must not be null");
+    Objects.requireNonNull(transitionFunction, "transitionFunction must not be null");
     return create(initialState, transitionFunction, s -> false);
   }
 
@@ -37,10 +42,13 @@ public interface StateMachine<S, I, O> {
    * @param <O> The type of the outputs.
    * @return The constructed state machine.
    */
-  static <S, I, O> StateMachine<S, I, O> create(
+  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(
       Supplier<S> initialState,
       BiFunction<S, I, Transition<S, O>> transitionFunction,
       Predicate<S> isTerminal) {
+    Objects.requireNonNull(initialState, "initialState must not be null");
+    Objects.requireNonNull(transitionFunction, "transitionFunction must not be null");
+    Objects.requireNonNull(isTerminal, "isTerminal must not be null");
     return create(initialState, transitionFunction, isTerminal, s -> Stream.empty());
   }
 
@@ -55,11 +63,15 @@ public interface StateMachine<S, I, O> {
    * @param <O> The type of the outputs.
    * @return The constructed state machine.
    */
-  static <S, I, O> StateMachine<S, I, O> create(
+  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(
       Supplier<S> initialState,
       BiFunction<S, I, Transition<S, O>> transitionFunction,
       Predicate<S> isTerminal,
       Function<S, Stream<O>> finisher) {
+    Objects.requireNonNull(initialState, "initialState must not be null");
+    Objects.requireNonNull(transitionFunction, "transitionFunction must not be null");
+    Objects.requireNonNull(isTerminal, "isTerminal must not be null");
+    Objects.requireNonNull(finisher, "finisher must not be null");
     return new ComposedStateMachine<>(initialState, transitionFunction, isTerminal, finisher);
   }
 

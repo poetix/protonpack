@@ -1,12 +1,15 @@
 package com.codepoetics.protonpack;
 
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
-final class ZippingSpliterator<L, R, O> implements Spliterator<O> {
+import org.jspecify.annotations.Nullable;
 
-    static <L, R, O> Spliterator<O> zipping(Spliterator<L> lefts, Spliterator<R> rights, BiFunction<L, R, O> combiner) {
+final class ZippingSpliterator<L extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
+
+    static <L extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(Spliterator<L> lefts, Spliterator<R> rights, BiFunction<L, R, O> combiner) {
         return new ZippingSpliterator<>(lefts, rights, combiner);
     }
 
@@ -23,6 +26,7 @@ final class ZippingSpliterator<L, R, O> implements Spliterator<O> {
 
     @Override
     public boolean tryAdvance(Consumer<? super O> action) {
+        Objects.requireNonNull(action, "action must not be null");
         rightHadNext = false;
         boolean leftHadNext = lefts.tryAdvance(l ->
             rights.tryAdvance(r -> {
@@ -33,7 +37,7 @@ final class ZippingSpliterator<L, R, O> implements Spliterator<O> {
     }
 
     @Override
-    public Spliterator<O> trySplit() {
+    public @Nullable Spliterator<O> trySplit() {
         return null;
     }
 

@@ -1,17 +1,20 @@
 package com.codepoetics.protonpack;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-class SkipUntilSpliterator<T> implements Spliterator<T>  {
+import org.jspecify.annotations.Nullable;
 
-    static <T> SkipUntilSpliterator<T> over(Spliterator<T> source, Predicate<T> condition) {
+class SkipUntilSpliterator<T extends @Nullable Object> implements Spliterator<T>  {
+
+    static <T extends @Nullable Object> SkipUntilSpliterator<T> over(Spliterator<T> source, Predicate<T> condition) {
         return new SkipUntilSpliterator<>(source, condition, false);
     }
 
-    static <T> SkipUntilSpliterator<T> overInclusive(Spliterator<T> source, Predicate<T> condition) {
+    static <T extends @Nullable Object> SkipUntilSpliterator<T> overInclusive(Spliterator<T> source, Predicate<T> condition) {
         return new SkipUntilSpliterator<>(source, condition, true);
     }
 
@@ -28,6 +31,7 @@ class SkipUntilSpliterator<T> implements Spliterator<T>  {
 
     @Override
     public boolean tryAdvance(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         if (conditionMet) {
             return source.tryAdvance(action);
         }
@@ -44,6 +48,7 @@ class SkipUntilSpliterator<T> implements Spliterator<T>  {
 
     @Override
     public void forEachRemaining(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         if (!conditionMet) {
             tryAdvance(action);
         }
@@ -53,7 +58,7 @@ class SkipUntilSpliterator<T> implements Spliterator<T>  {
     }
 
     @Override
-    public Spliterator<T> trySplit() {
+    public @Nullable Spliterator<T> trySplit() {
         return null;
     }
 

@@ -40,7 +40,8 @@ between them without changing code.
 
 ### Upgrading from 1.x
 
-* On Java 8–16: depend on `protonpack-jdk8` instead of `protonpack`. Nothing else changes.
+* On Java 8–16: depend on `protonpack-jdk8` instead of `protonpack`. Apart from the null handling described
+  below, nothing else changes.
 * On Java 17+: bump `protonpack` to 2.0. Code that compiled against 1.x should compile and run unchanged
   (the 1.x test suite runs against both artifacts). The differences:
   * `Indexed`, `TaggedValue` and `Transition` are now records. The `getX()` accessors are still there, and
@@ -48,6 +49,21 @@ between them without changing code.
   * `Seq` is a sealed interface, so you can no longer implement it yourself.
   * `MapStream.takeWhile` and `MapStream.dropWhile` return a `MapStream`.
   * `StreamUtils.unfold` no longer calls the generator one extra time ahead of the element being consumed.
+  * `StreamUtils` methods that only forward to a JDK method are deprecated in `protonpack` (they are not
+    deprecated in `protonpack-jdk8`, where Java 8 has no equivalent):
+
+    | Deprecated | Use instead |
+    |---|---|
+    | `StreamUtils.takeWhile(stream, p)` | `stream.takeWhile(p)` |
+    | `StreamUtils.skipWhile(stream, p)` | `stream.dropWhile(p)` |
+    | `StreamUtils.ofSingleNullable(x)`, `StreamUtils.streamNullable(x)` | `Stream.ofNullable(x)` |
+    | `StreamUtils.stream(optional)` | `optional.stream()` |
+* In both artifacts, the API is annotated for nullness with [JSpecify](https://jspecify.dev): every package is
+  `@NullMarked`, and parameters, return values and type variables that may be null are marked `@Nullable`.
+  Kotlin and nullness checkers such as NullAway read these annotations. Public methods now reject a `null`
+  argument that is not marked `@Nullable`: they throw `NullPointerException` with a message naming the parameter
+  (for example `source must not be null`) when called, not later when the stream is consumed. Stream elements
+  can still be null wherever 1.x allowed them.
 
 ## Gatherers (Java 25+)
 
@@ -75,6 +91,7 @@ gatherers and stay in `StreamUtils`.
 ## takeWhile
 
 Takes elements from the stream while the supplied condition is met. ```takeUntil``` does the same, but with the condition negated.
+On Java 9 and later, use `Stream.takeWhile` instead of `StreamUtils.takeWhile`, which is deprecated in the `protonpack` artifact.
 
 ```java
 Stream<Integer> infiniteInts = Stream.iterate(0, i -> i + 1);
@@ -87,6 +104,7 @@ assertThat(finiteInts.collect(Collectors.toList()),
 ## skipWhile
 
 Skips elements from the stream while the supplied condition is met. ```skipUntil``` does the same, but with the condition negated.
+On Java 9 and later, use `Stream.dropWhile` instead of `StreamUtils.skipWhile`, which is deprecated in the `protonpack` artifact.
 
 ```java
 Stream<Integer> ints = Stream.of(1,2,3,4,5,6,7,8,9,10);
@@ -138,6 +156,9 @@ Transforms a source type into a stream
 Stream<Item> items = idStream.flatMap(id -> StreamUtils.stream(fetchItem(id)));
 ```
 
+On Java 9 and later, use `Optional.stream()` instead: `idStream.flatMap(id -> fetchItem(id).stream())`.
+`StreamUtils.stream(Optional)` is deprecated in the `protonpack` artifact.
+
 ## Streamable<T>
 
 Streamable is to Stream as Iterable is to Iterator. Useful when you will want to stream repeatedly over some source.
@@ -173,7 +194,8 @@ assertThat(
 
 ## Building
 
-The build needs Maven 3.9+ and JDK 17 or later. With JDK 25 or later it also builds `protonpack-gatherers`.
+The build needs Maven 3.9+ and JDK 21 or later, because Error Prone (which runs NullAway) needs JDK 21. The artifacts
+still target Java 8 and Java 17. With JDK 25 or later the build also includes `protonpack-gatherers`.
 
 ```sh
 mvn verify
@@ -188,6 +210,20 @@ mvn verify -Dprotonpack-jdk8.test.jvm=/path/to/jdk8/bin/java -Dprotonpack.test.j
 
 `protonpack-jdk8` holds the shared test suite (Java 8 source). The `protonpack` module runs that suite against its own
 classes, so the two artifacts stay API- and binary-compatible. Tests for the newer API live in each module.
+
+### Nullness
+
+Every package is `@NullMarked`, and [NullAway](https://github.com/uber/NullAway) checks the main sources in JSpecify
+mode as they compile: a nullness error fails the build. The conventions are:
+
+* Anything that may be null is marked `@Nullable`. Use `T @Nullable []` for a nullable array and `@Nullable T[]`
+  for an array of nullable elements.
+* Type variables for stream elements, map keys and values, and state are declared `<T extends @Nullable Object>`,
+  because streams can hold nulls. A type variable is left as plain `<T>` only where null cannot work, such as
+  `unfold`, `groupRuns` and `interleave`.
+* A public method checks each reference parameter that is not `@Nullable` with
+  `Objects.requireNonNull(param, "param must not be null")` before doing anything else. Private and
+  package-private methods assume their callers have already done this.
 
 ## Releasing
 

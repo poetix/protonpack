@@ -1,11 +1,13 @@
 package com.codepoetics.protonpack;
 
-final class EmptySeq<T> implements Seq<T> {
+import org.jspecify.annotations.Nullable;
+
+final class EmptySeq<T extends @Nullable Object> implements Seq<T> {
 
     private static final EmptySeq<?> INSTANCE = new EmptySeq<>();
 
     @SuppressWarnings("unchecked")
-    static <T> EmptySeq<T> instance() {
+    static <T extends @Nullable Object> EmptySeq<T> instance() {
         return (EmptySeq<T>) INSTANCE;
     }
 
@@ -33,7 +35,7 @@ final class EmptySeq<T> implements Seq<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         return o instanceof Seq<?> other && other.isEmpty();
     }
 

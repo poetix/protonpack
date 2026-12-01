@@ -1,15 +1,18 @@
 package com.codepoetics.protonpack;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Takes items while a condition holds, plus the first item for which it does not.
  * (The non-inclusive case is {@link java.util.stream.Stream#takeWhile}.)
  */
-final class TakeWhileInclusiveSpliterator<T> implements Spliterator<T> {
+final class TakeWhileInclusiveSpliterator<T extends @Nullable Object> implements Spliterator<T> {
 
     private final Spliterator<T> source;
     private final Predicate<T> condition;
@@ -22,6 +25,7 @@ final class TakeWhileInclusiveSpliterator<T> implements Spliterator<T> {
 
     @Override
     public boolean tryAdvance(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action must not be null");
         return conditionHeldSoFar && source.tryAdvance(e -> {
             conditionHeldSoFar = condition.test(e);
             action.accept(e);
@@ -29,7 +33,7 @@ final class TakeWhileInclusiveSpliterator<T> implements Spliterator<T> {
     }
 
     @Override
-    public Spliterator<T> trySplit() {
+    public @Nullable Spliterator<T> trySplit() {
         return null;
     }
 

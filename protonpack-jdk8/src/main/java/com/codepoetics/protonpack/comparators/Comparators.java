@@ -4,6 +4,9 @@ import com.codepoetics.protonpack.StreamUtils;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Comparator utilities.
@@ -20,7 +23,8 @@ public final class Comparators {
      * @param <T> The type of the lists' items.
      * @return The list comparator.
      */
-    public static <T> Comparator<? super List<T>> toListComparator(Comparator<? super T> itemComparator) {
+    public static <T extends @Nullable Object> Comparator<? super List<T>> toListComparator(Comparator<? super T> itemComparator) {
+        Objects.requireNonNull(itemComparator, "itemComparator must not be null");
         return (o1, o2) -> StreamUtils.zip(o1.stream(), o2.stream(), itemComparator::compare)
                 .filter(c -> c != 0)
                 .findFirst()

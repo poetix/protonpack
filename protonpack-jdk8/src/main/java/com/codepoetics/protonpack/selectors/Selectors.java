@@ -4,6 +4,8 @@ import java.util.Comparator;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Ready-made {@link Selector}s for {@link com.codepoetics.protonpack.StreamUtils#interleave}.
  */
@@ -20,7 +22,8 @@ public final class Selectors {
         return new Selector<T>() {
             private int startIndex = 0;
             @Override
-            public Integer apply(T[] options) {
+            public Integer apply(@Nullable T[] options) {
+                Objects.requireNonNull(options, "options must not be null");
                 int result = startIndex;
                 while (options[result] == null) {
                     result = (result + 1) % options.length;
@@ -48,12 +51,14 @@ public final class Selectors {
      * @return A stateful selector; use a new one for each interleaved stream.
      */
     public static <T> Selector<T> takeMin(Comparator<? super T> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return new Selector<T>() {
 
             private int startIndex = 0;
 
             @Override
-            public Integer apply(T[] options) {
+            public Integer apply(@Nullable T[] options) {
+                Objects.requireNonNull(options, "options must not be null");
                 T smallest = Stream.of(options).filter(Objects::nonNull).min(comparator).get();
 
                 int result = startIndex;
@@ -83,6 +88,7 @@ public final class Selectors {
      * @return A stateful selector; use a new one for each interleaved stream.
      */
     public static <T> Selector<T> takeMax(Comparator<? super T> comparator) {
+        Objects.requireNonNull(comparator, "comparator must not be null");
         return takeMin(comparator.reversed());
     }
 }

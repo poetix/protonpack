@@ -2,7 +2,9 @@ package com.codepoetics.protonpack;
 
 import java.util.stream.Collectors;
 
-record PairSeq<T>(T head, Seq<T> tail) implements Seq<T> {
+import org.jspecify.annotations.Nullable;
+
+record PairSeq<T extends @Nullable Object>(T head, Seq<T> tail) implements Seq<T> {
 
     @Override
     public Seq<T> cons(T item) {
