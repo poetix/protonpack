@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.17 (unreleased)
+## 1.17
 
 * The API is annotated for nullness with [JSpecify](https://jspecify.dev). This adds a new, tiny compile-scope
   dependency, `org.jspecify:jspecify`.
