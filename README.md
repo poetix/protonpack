@@ -30,11 +30,13 @@ For API documentation, see [javadoc.io](https://javadoc.io/doc/com.codepoetics/p
 
 Gatherers became final in Java 24, so on Java 17-23 (including the Java 21 LTS) use `protonpack` alone.
 
+2.0 is at the release candidate stage. Until 2.0 itself is released, the version to depend on is `2.0-RC1`:
+
 ```xml
 <dependency>
     <groupId>com.codepoetics</groupId>
     <artifactId>protonpack</artifactId>       <!-- or protonpack-gatherers -->
-    <version>2.0</version>
+    <version>2.0-RC1</version>
 </dependency>
 ```
 

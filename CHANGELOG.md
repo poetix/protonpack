@@ -2,7 +2,7 @@
 
 Earlier history is in git.
 
-## 2.0 (unreleased)
+## 2.0 (release candidate: 2.0-RC1)
 
 2.0 requires Java 17. It is published as two artifacts: `protonpack` (Java 17+) and the new
 `protonpack-gatherers` (Java 25+). Java 8-16 users stay on the 1.x line (1.17, below).

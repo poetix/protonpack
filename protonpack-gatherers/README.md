@@ -29,7 +29,7 @@ List<List<Integer>> runs = Stream.of(1, 1, 2, 3, 3)
 <dependency>
     <groupId>com.codepoetics</groupId>
     <artifactId>protonpack-gatherers</artifactId>
-    <version>2.0</version>
+    <version>2.0-RC1</version> <!-- release candidate; 2.0 is not yet released -->
 </dependency>
 ```
 
