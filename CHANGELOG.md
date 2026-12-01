@@ -16,6 +16,9 @@
   `NullPointerException`. Before, a null item was passed to the condition. The machine's terminal (null) state is
   now final: it outputs nothing more, rather than throwing.
 * `zipWithIndex` no longer calls `close()` on its source stream twice.
+* `Seq.of(Stream)` and `Streamable.toSeq()` now consume the stream sequentially, so a parallel stream gives the same
+  sequence as a sequential one (the reverse of the encounter order). Before, a parallel stream gave the items in an
+  order that depended on how the stream was split.
 * Added `ListSelector` and `StreamUtils.interleaveBy`.
 * Fixed: selectors written as lambdas for a concrete element type failed with `ClassCastException` in `interleave`
   (#43). `interleaveBy` is the fix, and `interleave` is unchanged.

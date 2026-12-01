@@ -69,13 +69,14 @@ public interface Seq<T extends @Nullable Object> extends Streamable<T> {
 
     /**
      * Creates a sequence from a stream by consing each item onto an initially empty stream. Note that the resulting sequence will be in reverse order.
+     * The stream is consumed sequentially, even if it is parallel, so the result is the same either way.
      * @param stream The stream of values to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
      */
     static <T extends @Nullable Object> Seq<T> of(Stream<T> stream) {
         Objects.requireNonNull(stream, "stream must not be null");
-        return stream.reduce(empty(), Seq::cons, Seq::append);
+        return stream.sequential().reduce(empty(), Seq::cons, Seq::append);
     }
 
     /**

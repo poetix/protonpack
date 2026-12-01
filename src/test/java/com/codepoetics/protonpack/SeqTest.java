@@ -2,6 +2,10 @@ package com.codepoetics.protonpack;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
@@ -36,5 +40,15 @@ public class SeqTest {
     @Test
     public void valuesCanBeConsedOntoAStream() {
         assertThat(Seq.of("Blankets").cons("In").cons("Pigs"), equalTo(Seq.of("Pigs", "In", "Blankets")));
+    }
+
+    @Test
+    public void ofParallelStreamGivesTheSameResultAsOfSequentialStream() {
+        List<Integer> items = IntStream.range(0, 10_000).boxed().collect(Collectors.toList());
+
+        List<Integer> reversed = Seq.of(items.stream()).toList();
+
+        assertThat(Seq.of(items.parallelStream()).toList(), equalTo(reversed));
+        assertThat(Streamable.of(() -> items.parallelStream()).toSeq().toList(), equalTo(reversed));
     }
 }
