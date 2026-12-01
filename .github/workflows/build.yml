@@ -1,0 +1,40 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build on JDK ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The JDK that runs Maven. Error Prone (NullAway) needs 21+.
+        # protonpack-gatherers is only built on 25+.
+        java: [21, 25]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # The last version listed becomes the default JAVA_HOME.
+          java-version: |
+            17
+            ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and test (protonpack tests run on Java 17)
+        run: >-
+          mvn -B -ntp verify
+          -Dprotonpack.test.jvm="$JAVA_HOME_17_X64/bin/java"
+
+      - name: Check javadoc (every public element documented, no doclint warnings)
+        if: matrix.java == 25
+        run: mvn -B -ntp -DskipTests install javadoc:javadoc
