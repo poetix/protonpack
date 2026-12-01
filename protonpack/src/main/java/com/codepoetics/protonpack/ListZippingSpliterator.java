@@ -48,7 +48,6 @@ final class ListZippingSpliterator<T extends @Nullable Object, O extends @Nullab
 
     @Override
     public long estimateSize() {
-        // TODO: benchmark and cache?
         return spliterators.stream()
                 .mapToLong(Spliterator::estimateSize)
                 .min().orElse(0);

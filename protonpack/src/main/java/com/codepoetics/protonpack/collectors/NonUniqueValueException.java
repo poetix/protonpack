@@ -24,6 +24,6 @@ public class NonUniqueValueException extends RuntimeException {
 
     @Override
     public String getMessage() {
-        return String.format("Duplicate vales found: %s and %s", firstInstance, secondInstance);
+        return String.format("Duplicate values found: %s and %s", firstInstance, secondInstance);
     }
 }

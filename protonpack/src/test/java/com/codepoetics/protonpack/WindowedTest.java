@@ -14,6 +14,8 @@ import static java.util.stream.Collectors.toList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.iterableWithSize;
+import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class WindowedTest {
     @Test
@@ -110,5 +112,34 @@ public class WindowedTest {
         assertThat(windows, contains(
                 asList(1, null),
                 asList(null, 3)));
+    }
+
+    @Test
+    public void
+    rejects_non_positive_window_size_eagerly() {
+        IllegalArgumentException zero = assertThrows(IllegalArgumentException.class,
+                () -> StreamUtils.windowed(Stream.of(1, 2, 3), 0));
+        assertThat(zero.getMessage(), equalTo("Positive window size expected, was: 0"));
+
+        IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
+                () -> StreamUtils.windowed(Stream.of(1, 2, 3), -1, 1));
+        assertThat(negative.getMessage(), equalTo("Positive window size expected, was: -1"));
+
+        // The check comes before the source is read, so the source can still be consumed.
+        Stream<Integer> source = Stream.of(1, 2, 3);
+        assertThrows(IllegalArgumentException.class, () -> StreamUtils.windowed(source, 0, 1, true));
+        assertThat(source.collect(toList()), contains(1, 2, 3));
+    }
+
+    @Test
+    public void
+    rejects_non_positive_skip_eagerly() {
+        IllegalArgumentException zero = assertThrows(IllegalArgumentException.class,
+                () -> StreamUtils.windowed(Stream.of(1, 2, 3), 2, 0));
+        assertThat(zero.getMessage(), equalTo("Positive skip expected, was: 0"));
+
+        IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
+                () -> StreamUtils.windowed(Stream.of(1, 2, 3), 2, -2, true));
+        assertThat(negative.getMessage(), equalTo("Positive skip expected, was: -2"));
     }
 }

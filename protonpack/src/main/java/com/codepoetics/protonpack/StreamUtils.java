@@ -62,8 +62,7 @@ public final class StreamUtils {
      */
     public static <T extends @Nullable Object> Stream<Indexed<T>> zipWithIndex(Stream<T> source) {
         Objects.requireNonNull(source, "source must not be null");
-        return zip(indices().mapToObj(Long::valueOf), source, Indexed::index)
-                .onClose(source::close);
+        return zip(indices().mapToObj(Long::valueOf), source, Indexed::index);
     }
 
     /**
@@ -134,17 +133,19 @@ public final class StreamUtils {
     /**
      * Construct a stream which takes values from the source stream for as long as they meet the supplied condition, and stops
      * as soon as a value is encountered which does not meet the condition.
+     * The result is sequential even if the source is parallel.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
      * @return A condition-bounded stream.
-     * @deprecated Use {@link Stream#takeWhile(Predicate)}: {@code source.takeWhile(condition)}.
+     * @deprecated Use {@link Stream#takeWhile(Predicate)}: {@code source.takeWhile(condition)}. Unlike this method,
+     * it keeps a parallel source's stream parallel.
      */
     @Deprecated(since = "2.0")
     public static <T extends @Nullable Object> Stream<T> takeWhile(Stream<T> source, Predicate<T> condition) {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(condition, "condition must not be null");
-        return source.takeWhile(condition);
+        return source.takeWhile(condition).sequential();
     }
 
     /**
@@ -164,7 +165,7 @@ public final class StreamUtils {
 
     /**
      * Construct a stream which takes values from the source stream until one of them meets the supplied condition,
-     * and then stops.
+     * and then stops. The result is sequential even if the source is parallel.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
@@ -173,7 +174,7 @@ public final class StreamUtils {
     public static <T extends @Nullable Object> Stream<T> takeUntil(Stream<T> source, Predicate<T> condition) {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(condition, "condition must not be null");
-        return source.takeWhile(condition.negate());
+        return source.takeWhile(condition.negate()).sequential();
     }
 
     /**
@@ -193,17 +194,19 @@ public final class StreamUtils {
     /**
      * Construct a stream which skips values from the source stream for as long as they meet the supplied condition,
      * then streams every remaining value as soon as the first value is found which does not meet the condition.
+     * The result is sequential even if the source is parallel.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
      * @return An element-skipping stream.
-     * @deprecated Use {@link Stream#dropWhile(Predicate)}: {@code source.dropWhile(condition)}.
+     * @deprecated Use {@link Stream#dropWhile(Predicate)}: {@code source.dropWhile(condition)}. Unlike this method,
+     * it keeps a parallel source's stream parallel.
      */
     @Deprecated(since = "2.0")
     public static <T extends @Nullable Object> Stream<T> skipWhile(Stream<T> source, Predicate<T> condition) {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(condition, "condition must not be null");
-        return source.dropWhile(condition);
+        return source.dropWhile(condition).sequential();
     }
 
     /**
@@ -224,6 +227,7 @@ public final class StreamUtils {
     /**
      * Construct a stream which skips values from the source stream for as long as they do not meet the supplied condition,
      * then streams every remaining value as soon as the first value is found which does meet the condition.
+     * The result is sequential even if the source is parallel.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
@@ -232,7 +236,7 @@ public final class StreamUtils {
     public static <T extends @Nullable Object> Stream<T> skipUntil(Stream<T> source, Predicate<T> condition) {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(condition, "condition must not be null");
-        return source.dropWhile(condition.negate());
+        return source.dropWhile(condition.negate()).sequential();
     }
 
     /**
@@ -275,6 +279,7 @@ public final class StreamUtils {
      * @param windowSize The window size; must be positive
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
+     * @throws IllegalArgumentException if {@code windowSize} is not positive
      */
     public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<T> source, int windowSize){
         Objects.requireNonNull(source, "source must not be null");
@@ -298,6 +303,7 @@ public final class StreamUtils {
      * @param skip The skip amount between windows; must be positive
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
+     * @throws IllegalArgumentException if {@code windowSize} or {@code skip} is not positive
      */
     public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<T> source, int windowSize, int skip){
         Objects.requireNonNull(source, "source must not be null");
@@ -323,9 +329,16 @@ public final class StreamUtils {
      * @param allowLesserSize Whether windows at the end of the stream may hold fewer than {@code windowSize} items
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
+     * @throws IllegalArgumentException if {@code windowSize} or {@code skip} is not positive
      */
     public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<T> source, int windowSize, int skip, boolean allowLesserSize){
         Objects.requireNonNull(source, "source must not be null");
+        if (windowSize <= 0) {
+            throw new IllegalArgumentException("Positive window size expected, was: " + windowSize);
+        }
+        if (skip <= 0) {
+            throw new IllegalArgumentException("Positive skip expected, was: " + skip);
+        }
         return StreamSupport.stream(WindowedSpliterator.over(source.spliterator(), windowSize, skip, allowLesserSize), false)
                 .onClose(source::close);
     }
@@ -618,10 +631,14 @@ public final class StreamUtils {
      * @param items The items to cycle through; there must be at least one.
      * @param <T> The type of the items.
      * @return An infinite stream cycling through the supplied items.
+     * @throws IllegalArgumentException if no items are supplied
      */
     @SafeVarargs
     public static <T extends @Nullable Object> Stream<T> cycle(T... items) {
         Objects.requireNonNull(items, "items must not be null");
+        if (items.length == 0) {
+            throw new IllegalArgumentException("At least one item expected");
+        }
         return IntStream.iterate(0, i -> i == items.length - 1 ? 0 : i + 1).mapToObj(i -> items[i]);
     }
 

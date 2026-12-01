@@ -89,6 +89,7 @@ public final class Statefully {
    * @param <T> The type of the items.
    * @param <R> The type of the reducer's result.
    * @return The stream of results, one per window.
+   * @throws IllegalArgumentException if {@code size} is not positive
    */
   public static <T extends @Nullable Object, R extends @Nullable Object> Stream<R> window(Stream<T> input, int size, Function<Stream<T>, R> reducer) {
     Objects.requireNonNull(input, "input must not be null");

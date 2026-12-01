@@ -12,8 +12,10 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class StatefulTraversalTest {
 
@@ -69,5 +71,16 @@ public class StatefulTraversalTest {
             Indexed.index(3, "d"),
             Indexed.index(4, "e")
         ));
+  }
+
+  @Test
+  public void windowingRejectsNonPositiveSizeEagerly() {
+    IllegalArgumentException zero = assertThrows(IllegalArgumentException.class,
+        () -> Statefully.window(Stream.of("cat", "dog"), 0, s -> s.collect(Collectors.joining(","))));
+    assertThat(zero.getMessage(), equalTo("Positive window size expected, was: 0"));
+
+    IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
+        () -> StateMachines.<String, String>windowingStateMachine(-1, s -> s.collect(Collectors.joining(","))));
+    assertThat(negative.getMessage(), equalTo("Positive window size expected, was: -1"));
   }
 }

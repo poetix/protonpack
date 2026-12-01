@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Spliterator;
 import java.util.stream.Stream;
 
 import static java.util.Arrays.asList;
@@ -77,5 +78,20 @@ public class AggregateTest {
                 asList("b", "b", "c"),
                 asList("c", "c")
         ));
+    }
+
+    @Test public void
+    try_advance_returns_true_when_flushing_the_final_group() {
+        Spliterator<List<Integer>> spliterator = StreamUtils.aggregate(Stream.of(1, 2, 3), 2).spliterator();
+        List<List<Integer>> received = new ArrayList<>();
+
+        assertThat(spliterator.tryAdvance(received::add), equalTo(true));
+        assertThat(received, contains(asList(1, 2)));
+
+        assertThat(spliterator.tryAdvance(received::add), equalTo(true));
+        assertThat(received, contains(asList(1, 2), Collections.singletonList(3)));
+
+        assertThat(spliterator.tryAdvance(received::add), equalTo(false));
+        assertThat(received, contains(asList(1, 2), Collections.singletonList(3)));
     }
 }

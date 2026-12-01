@@ -11,6 +11,7 @@ import static com.codepoetics.protonpack.StreamUtils.zip;
 import static java.util.stream.IntStream.range;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class CycleTest {
   
@@ -34,5 +35,12 @@ public class CycleTest {
     assertThat(fizzBuzzAt.apply(10), equalTo("Buzz"));
     assertThat(fizzBuzzAt.apply(11), equalTo("11"));
     assertThat(fizzBuzzAt.apply(15), equalTo("FizzBuzz"));
+  }
+
+  @Test
+  public void
+  rejects_empty_items_eagerly() {
+    IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, StreamUtils::cycle);
+    assertThat(thrown.getMessage(), equalTo("At least one item expected"));
   }
 }

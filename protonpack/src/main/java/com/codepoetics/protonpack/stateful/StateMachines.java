@@ -38,9 +38,13 @@ public final class StateMachines {
    * @param <T> The type of the items.
    * @param <R> The type of the reducer's result.
    * @return The state machine.
+   * @throws IllegalArgumentException if {@code size} is not positive
    */
   public static <T extends @Nullable Object, R extends @Nullable Object> WindowingStateMachine<T, R> windowingStateMachine(int size, Function<Stream<T>, R> reducer) {
     Objects.requireNonNull(reducer, "reducer must not be null");
+    if (size <= 0) {
+      throw new IllegalArgumentException("Positive window size expected, was: " + size);
+    }
     return new WindowingStateMachine<>(size, reducer);
   }
 

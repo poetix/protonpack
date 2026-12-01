@@ -37,11 +37,15 @@ final class AggregatingSpliterator<I extends @Nullable Object> implements Splite
             });
         } while (wasSameSlide && hadElements);
 
-        if (!hadElements && !currentSlide.isEmpty()) {
-            action.accept(currentSlide);
-            currentSlide = new ArrayList<>();
+        if (hadElements) {
+            return true; // the loop only stops on a source element when it has just passed a finished slide to action
         }
-        return hadElements;
+        if (currentSlide.isEmpty()) {
+            return false;
+        }
+        action.accept(currentSlide);
+        currentSlide = new ArrayList<>();
+        return true;
     }
 
     private boolean isSameSlide(I curEl) {
