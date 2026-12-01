@@ -7,7 +7,8 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Ready-made {@link Selector}s for {@link com.codepoetics.protonpack.StreamUtils#interleave}.
+ * Ready-made {@link Selector}s for {@link com.codepoetics.protonpack.StreamUtils#interleaveBy} and
+ * {@link com.codepoetics.protonpack.StreamUtils#interleave}. Each is also a {@link ListSelector}.
  */
 public final class Selectors {
 

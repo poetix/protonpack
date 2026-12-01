@@ -11,7 +11,7 @@ A small collection of `Stream` utilities for Java. Protonpack provides the follo
 * `zip` and `zipWithIndex`
 * `unfold`
 * `windowed`, `aggregate` and `groupRuns`
-* `interleave` and `merge`
+* `interleaveBy`, `interleave` and `merge`
 * `MapStream`
 * `Streamable<T>`
 * `unique` and `CompletableFuture` collectors
@@ -112,11 +112,11 @@ List<String> labelled = Stream.of("a", "b", "c")
 
 Each gatherer behaves like the `StreamUtils` method of the same name, with one difference:
 `StreamGatherers.groupRuns(comparator)` accepts null elements if the comparator does, where
-`StreamUtils.groupRuns` rejects them. `interleaveWith` gives the same output as `StreamUtils.interleave`, but reads
-one element fewer when downstream stops early. For plain `takeWhile`/`skipWhile` use
+`StreamUtils.groupRuns` rejects them. `interleaveWith` takes a `ListSelector`, as `StreamUtils.interleaveBy` does,
+and gives the same output, but reads one element fewer when downstream stops early. For plain `takeWhile`/`skipWhile` use
 `Stream.takeWhile`/`Stream.dropWhile`, and for fixed-size `aggregate` use `Gatherers.windowFixed`. The gatherers
-combine the stream with one other source; `StreamUtils.zip`, `merge`, `mergeToList` and `interleave` remain for
-combining streams outside a pipeline, and `merge`, `mergeToList` and `interleave` for three or more sources. See the
+combine the stream with one other source; `StreamUtils.zip`, `merge`, `mergeToList` and `interleaveBy` remain for
+combining streams outside a pipeline, and `merge`, `mergeToList` and `interleaveBy` for three or more sources. See the
 [protonpack-gatherers README](protonpack-gatherers/README.md) for details.
 
 ## takeWhile
@@ -163,6 +163,32 @@ List<String> zipped = StreamUtils.zip(streamA,
 assertThat(zipped,
            contains("A is for Apple", "B is for Banana", "C is for Carrot"));
 ```
+
+## interleave
+
+Interleaves streams, using a selector to choose which stream to take the next item from. The selector is given a
+list holding the next item of each stream, with null for a stream that has run out, and returns the index of the item
+to take. `Selectors` has ready-made selectors: `roundRobin`, `takeMin` and `takeMax`.
+
+```java
+List<String> roundRobin = StreamUtils.interleaveBy(Selectors.roundRobin(),
+        Stream.of("a", "b", "c"), Stream.of("1", "2"), Stream.of("X"))
+        .toList();  // [a, 1, X, b, 2, c]
+
+// Take whichever next item is shorter, the first stream's on a tie.
+ListSelector<String> shorterFirst = options -> {
+    String first = options.get(0);
+    String second = options.get(1);
+    return second == null || (first != null && first.length() <= second.length()) ? 0 : 1;
+};
+List<String> words = StreamUtils.interleaveBy(shorterFirst,
+        Stream.of("a", "ccc", "eeeee"), Stream.of("bb", "dddd"))
+        .toList();  // [a, bb, ccc, dddd, eeeee]
+```
+
+`StreamUtils.interleave`, from 1.x, does the same but gives the selector an `Object[]`. A selector written as a
+lambda for a particular element type, such as `options -> options[0] == null ? 1 : 0` for a stream of strings, fails
+with `ClassCastException`, so use `interleaveBy`. The `Selectors` work with both.
 
 ## unfold
 

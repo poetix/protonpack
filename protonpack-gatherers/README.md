@@ -45,7 +45,7 @@ import com.codepoetics.protonpack.gatherers.StreamGatherers;
 
 Each gatherer behaves the same as the `StreamUtils` method of the same name, with one difference:
 `StreamGatherers.groupRuns(comparator)` accepts null elements if the comparator does, where
-`StreamUtils.groupRuns` rejects them. `interleaveWith` gives the same output as `StreamUtils.interleave`, but when
+`StreamUtils.groupRuns` rejects them. `interleaveWith` gives the same output as `StreamUtils.interleaveBy`, but when
 downstream stops early it has read one element fewer (see [interleaveWith](#interleavewith)). The test suite checks the rest by running every gatherer and its
 `StreamUtils` counterpart over the same inputs and comparing the results.
 
@@ -68,7 +68,7 @@ downstream stops early it has read one element fewer (see [interleaveWith](#inte
 | `zipWith(other, combiner)` | `R` | Pairs each element with the next element of `other` (a `Stream` or an `Iterable`) and passes on `combiner.apply(element, otherElement)`. See [zipWith](#zipwith). |
 | `mergeWith(other, unitSupplier, merger)` | `O` | At each step, folds the next element of the stream and the next element of `other`, those that are present, into a fresh unit, as `StreamUtils.merge(unitSupplier, merger, stream, other)` does. Ends when both have run out. See [mergeWith](#mergewith-and-mergetolistwith). |
 | `mergeToListWith(other)` | `List<T>` | As `mergeWith`, but passes on a list of each step's elements, as `StreamUtils.mergeToList(stream, other)` does. |
-| `interleaveWith(other, selector)` | `T` | Interleaves the stream (index 0) with `other` (index 1), using a selector to choose which to take next, as `StreamUtils.interleave(selector, stream, other)` does. Ends when both have run out. See [interleaveWith](#interleavewith). |
+| `interleaveWith(other, selector)` | `T` | Interleaves the stream (index 0) with `other` (index 1), using a `ListSelector` to choose which to take next, as `StreamUtils.interleaveBy(selector, stream, other)` does. Ends when both have run out. See [interleaveWith](#interleavewith). |
 
 Some `StreamUtils` operations have no gatherer, because the JDK already covers them:
 
@@ -78,9 +78,9 @@ Some `StreamUtils` operations have no gatherer, because the JDK already covers t
 | `skipWhile` | `Stream.dropWhile` |
 | `aggregate(stream, size)` (fixed-size groups) | `Gatherers.windowFixed(size)` |
 
-`zip`, `merge`, `mergeToList` and `interleave` have the gatherers `zipWith`, `mergeWith`, `mergeToListWith` and
+`zip`, `merge`, `mergeToList` and `interleaveBy` have the gatherers `zipWith`, `mergeWith`, `mergeToListWith` and
 `interleaveWith`, which combine the stream with one other source. To merge or interleave three or more sources, use
-`StreamUtils.merge`, `StreamUtils.mergeToList` or `StreamUtils.interleave`.
+`StreamUtils.merge`, `StreamUtils.mergeToList` or `StreamUtils.interleaveBy`.
 
 `windowed(n)` is not the same as the JDK's `Gatherers.windowSliding(n)` for a stream shorter than `n`:
 `windowed` emits no window, and `windowSliding` emits one partial window.
@@ -175,10 +175,18 @@ List<List<String>> rows = Stream.of("a", "b")
 
 ### interleaveWith
 
-`interleaveWith` takes a selector, as `StreamUtils.interleave` does. The selector is given a two-element array
-holding the next element of the stream (index 0) and of the other source (index 1), with null for a side that has
-run out, and returns the index of the element to take next. `Selectors`, in `com.codepoetics.protonpack.selectors`,
-has ready-made ones:
+`interleaveWith(other, selector)` takes a `ListSelector<? super T>`, as `StreamUtils.interleaveBy` does. The
+selector is given a two-element list holding the next element of the stream (index 0) and of the other source
+(index 1), with null for a side that has run out, and returns the index of the element to take next. It can be a
+lambda for the element type:
+
+```java
+List<Integer> evensFirst = Stream.of(1, 3, 5)
+        .gather(StreamGatherers.interleaveWith(List.of(2, 4), options -> options.get(1) != null ? 1 : 0))
+        .toList();  // [2, 4, 1, 3, 5]
+```
+
+`Selectors`, in `com.codepoetics.protonpack.selectors`, has ready-made ones:
 
 ```java
 List<Integer> sorted = Stream.of(1, 4, 9)
@@ -190,7 +198,7 @@ List<String> alternating = Stream.of("a", "b", "c")
         .toList();  // [a, x, b, c]
 ```
 
-* The selector is called with the same arrays, in the same order, as in `StreamUtils.interleave`, so a stateful
+* The selector is called with the same lists, in the same order, as in `StreamUtils.interleaveBy`, so a stateful
   selector such as `roundRobin`, `takeMin` or `takeMax` gives the same output. Those selectors are stateful: use a
   new one for each evaluation.
 * The first element of the other source is read when the first element of the stream arrives, or when the stream
@@ -205,14 +213,14 @@ List<String> alternating = Stream.of("a", "b", "c")
           .toList();  // [1, 0, 2, 0, 3]
   ```
 
-* When downstream stops taking elements, `StreamUtils.interleave` has already read the next element from the side
-  that supplied the last one. `interleaveWith` does not read it.
-* Elements must not be null. As in `StreamUtils.interleave`, a null element is taken to mean that its side has run
+* When downstream stops taking elements, `StreamUtils.interleaveBy` has already read the next element from the
+  side that supplied the last one. `interleaveWith` does not read it.
+* Elements must not be null. As in `StreamUtils.interleaveBy`, a null element is taken to mean that its side has run
   out: it is not passed on, and nothing more is read from that side.
-* The array given to the selector is an `Object[]`, as in `StreamUtils.interleave`. A selector written as a lambda
-  for a particular element type, such as `Selector<Integer> s = options -> ...`, fails with `ClassCastException`
-  because the lambda's parameter is an `Integer[]`. Write it inside a generic method, as `Selectors` does:
-  `static <T> Selector<T> preferOther() { return options -> options[1] != null ? 1 : 0; }`.
+* The list given to the selector is an unmodifiable snapshot, a new one for each call, so the selector may keep it.
+* If the selector returns an index other than 0 or 1, the pipeline fails with `IndexOutOfBoundsException`; if it
+  returns the index of a side that has run out, it fails with `IllegalStateException`, as in
+  `StreamUtils.interleaveBy`.
 * The `Iterable` overload can be reused if the iterable can be traversed more than once and the selector is
   stateless. The `Stream` overload can be used for one evaluation only, and does not close the other stream.
 

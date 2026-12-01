@@ -1,10 +1,12 @@
 package com.codepoetics.protonpack.gatherers;
 
 import com.codepoetics.protonpack.Indexed;
+import com.codepoetics.protonpack.selectors.ListSelector;
 import com.codepoetics.protonpack.stateful.StateMachine;
 import com.codepoetics.protonpack.stateful.Transition;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -42,10 +44,10 @@ import org.jspecify.annotations.Nullable;
  * A gatherer can also draw on a second source while it runs, a stream or an iterable: {@code zipWith} pairs the
  * stream's elements with those of the other source, as {@code StreamUtils.zip} does; {@code mergeWith} and
  * {@code mergeToListWith} merge the two, as {@code StreamUtils.merge} and {@code mergeToList} do; and
- * {@code interleaveWith} interleaves them, as {@code StreamUtils.interleave} does. In each, this stream takes the
+ * {@code interleaveWith} interleaves them, as {@code StreamUtils.interleaveBy} does. In each, this stream takes the
  * place of the first source. To combine three or more sources, use the {@code StreamUtils} methods. When
  * downstream stops taking elements, {@code interleaveWith} has read one element fewer than
- * {@code StreamUtils.interleave} would have; its output is the same.
+ * {@code StreamUtils.interleaveBy} would have; its output is the same.
  */
 public final class StreamGatherers {
 
@@ -593,27 +595,31 @@ public final class StreamGatherers {
 
     /**
      * Interleaves this stream with {@code other}, as
-     * {@link com.codepoetics.protonpack.StreamUtils#interleave(Function, Stream[])} does with this stream as source
-     * 0 and {@code other} as source 1. The selector is given a two-element array holding the next element of each
-     * side, with null for a side that has run out, and returns the index (0 or 1) of the element to pass on next;
-     * that side then advances. See {@link com.codepoetics.protonpack.selectors.Selectors} for ready-made selectors.
-     * The selector sees the same arrays, in the same order of calls, as it would in {@code StreamUtils.interleave},
+     * {@link com.codepoetics.protonpack.StreamUtils#interleaveBy(ListSelector, Stream[])} does with this stream as
+     * source 0 and {@code other} as source 1. The selector is given a two-element list holding the next element of
+     * each side, with null for a side that has run out, and returns the index (0 or 1) of the element to pass on
+     * next; that side then advances. The list is an unmodifiable snapshot, a new one for each call, so the selector
+     * may keep it. The selector can be written as a lambda for the element type:
+     * <pre>{@code
+     * List<Integer> evensFirst = Stream.of(1, 3, 5)
+     *     .gather(StreamGatherers.interleaveWith(List.of(2, 4), options -> options.get(1) != null ? 1 : 0))
+     *     .toList(); // [2, 4, 1, 3, 5]
+     * }</pre>
+     * See {@link com.codepoetics.protonpack.selectors.Selectors} for ready-made selectors.
+     * The selector sees the same lists, in the same order of calls, as it would in {@code StreamUtils.interleaveBy},
      * so a stateful selector such as {@code Selectors.roundRobin()} gives the same output. Ends when both sides have
      * run out: once this stream ends, the selector keeps choosing among what remains of {@code other}.
      * <p>
-     * As in {@code StreamUtils.interleave}, the array given to the selector is an {@code Object[]}. A selector
-     * written as a lambda for a particular element type ({@code Selector<Integer> s = options -> ...}) takes an
-     * {@code Integer[]}, and so fails with {@link ClassCastException}; write it inside a generic method, as
-     * {@link com.codepoetics.protonpack.selectors.Selectors} does.
-     * <p>
-     * Elements must not be null. As in {@code StreamUtils.interleave}, a null element is taken to mean that its side
-     * has run out: it is not passed on, and nothing more is read from that side.
+     * Elements must not be null. As in {@code StreamUtils.interleaveBy}, a null element is taken to mean that its
+     * side has run out: it is not passed on, and nothing more is read from that side. If the selector returns an
+     * index other than 0 or 1, the pipeline fails with {@link IndexOutOfBoundsException}; if it returns the index of
+     * a side that has run out, it fails with {@link IllegalStateException}.
      * <p>
      * The first element of {@code other} is read when the first element of this stream arrives (or when this stream
      * turns out to be empty). After that, each side is read one element at a time, only when the element it last
      * supplied has been passed on, so either side may be infinite if something downstream, such as
-     * {@link Stream#limit}, ends the pipeline. There is one difference from {@code StreamUtils.interleave}: when
-     * downstream stops taking elements, {@code StreamUtils.interleave} has already read the next element from the
+     * {@link Stream#limit}, ends the pipeline. There is one difference from {@code StreamUtils.interleaveBy}: when
+     * downstream stops taking elements, {@code StreamUtils.interleaveBy} has already read the next element from the
      * side that supplied the last one, where this gatherer does not read it.
      * <p>
      * The gatherer reads {@code other} itself, so it can be used for one stream evaluation only: a second
@@ -625,7 +631,7 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> interleaveWith(Stream<? extends T> other, Function<@Nullable T[], Integer> selector) {
+    public static <T> Gatherer<T, ?, T> interleaveWith(Stream<? extends T> other, ListSelector<? super T> selector) {
         Objects.requireNonNull(other, "other must not be null");
         Objects.requireNonNull(selector, "selector must not be null");
         return interleaving(other::spliterator, selector);
@@ -633,27 +639,31 @@ public final class StreamGatherers {
 
     /**
      * Interleaves this stream with {@code other}, as
-     * {@link com.codepoetics.protonpack.StreamUtils#interleave(Function, Stream[])} does with this stream as source
-     * 0 and {@code other} as source 1. The selector is given a two-element array holding the next element of each
-     * side, with null for a side that has run out, and returns the index (0 or 1) of the element to pass on next;
-     * that side then advances. See {@link com.codepoetics.protonpack.selectors.Selectors} for ready-made selectors.
-     * The selector sees the same arrays, in the same order of calls, as it would in {@code StreamUtils.interleave},
+     * {@link com.codepoetics.protonpack.StreamUtils#interleaveBy(ListSelector, Stream[])} does with this stream as
+     * source 0 and {@code other} as source 1. The selector is given a two-element list holding the next element of
+     * each side, with null for a side that has run out, and returns the index (0 or 1) of the element to pass on
+     * next; that side then advances. The list is an unmodifiable snapshot, a new one for each call, so the selector
+     * may keep it. The selector can be written as a lambda for the element type:
+     * <pre>{@code
+     * List<Integer> evensFirst = Stream.of(1, 3, 5)
+     *     .gather(StreamGatherers.interleaveWith(List.of(2, 4), options -> options.get(1) != null ? 1 : 0))
+     *     .toList(); // [2, 4, 1, 3, 5]
+     * }</pre>
+     * See {@link com.codepoetics.protonpack.selectors.Selectors} for ready-made selectors.
+     * The selector sees the same lists, in the same order of calls, as it would in {@code StreamUtils.interleaveBy},
      * so a stateful selector such as {@code Selectors.roundRobin()} gives the same output. Ends when both sides have
      * run out: once this stream ends, the selector keeps choosing among what remains of {@code other}.
      * <p>
-     * As in {@code StreamUtils.interleave}, the array given to the selector is an {@code Object[]}. A selector
-     * written as a lambda for a particular element type ({@code Selector<Integer> s = options -> ...}) takes an
-     * {@code Integer[]}, and so fails with {@link ClassCastException}; write it inside a generic method, as
-     * {@link com.codepoetics.protonpack.selectors.Selectors} does.
-     * <p>
-     * Elements must not be null. As in {@code StreamUtils.interleave}, a null element is taken to mean that its side
-     * has run out: it is not passed on, and nothing more is read from that side.
+     * Elements must not be null. As in {@code StreamUtils.interleaveBy}, a null element is taken to mean that its
+     * side has run out: it is not passed on, and nothing more is read from that side. If the selector returns an
+     * index other than 0 or 1, the pipeline fails with {@link IndexOutOfBoundsException}; if it returns the index of
+     * a side that has run out, it fails with {@link IllegalStateException}.
      * <p>
      * The first element of {@code other} is read when the first element of this stream arrives (or when this stream
      * turns out to be empty). After that, each side is read one element at a time, only when the element it last
      * supplied has been passed on, so either side may be infinite if something downstream, such as
-     * {@link Stream#limit}, ends the pipeline. There is one difference from {@code StreamUtils.interleave}: when
-     * downstream stops taking elements, {@code StreamUtils.interleave} has already read the next element from the
+     * {@link Stream#limit}, ends the pipeline. There is one difference from {@code StreamUtils.interleaveBy}: when
+     * downstream stops taking elements, {@code StreamUtils.interleaveBy} has already read the next element from the
      * side that supplied the last one, where this gatherer does not read it.
      * <p>
      * Each stream evaluation calls {@code other.spliterator()} and reads {@code other} afresh from there, so the
@@ -666,14 +676,14 @@ public final class StreamGatherers {
      * @param <T> The type of the elements.
      * @return The gatherer.
      */
-    public static <T> Gatherer<T, ?, T> interleaveWith(Iterable<? extends T> other, Function<@Nullable T[], Integer> selector) {
+    public static <T> Gatherer<T, ?, T> interleaveWith(Iterable<? extends T> other, ListSelector<? super T> selector) {
         Objects.requireNonNull(other, "other must not be null");
         Objects.requireNonNull(selector, "selector must not be null");
         return interleaving(other::spliterator, selector);
     }
 
     private static <T> Gatherer<T, ?, T> interleaving(
-            Supplier<? extends Spliterator<? extends T>> others, Function<@Nullable T[], Integer> selector) {
+            Supplier<? extends Spliterator<? extends T>> others, ListSelector<? super T> selector) {
 
         /*
          * Mirrors InterleavingSpliterator with this stream as source 0. That spliterator fills the buffer from every
@@ -683,7 +693,6 @@ public final class StreamGatherers {
          */
         final class Interleaver {
             private final Spliterator<? extends T> rest = others.get();
-            // An Object[], as InterleavingSpliterator passes to the selector.
             @SuppressWarnings("unchecked")
             private final @Nullable T[] buffer = (@Nullable T[]) new Object[2];
             private boolean started;
@@ -709,7 +718,7 @@ public final class StreamGatherers {
              */
             boolean emit(Downstream<? super T> downstream) {
                 while (buffer[0] != null || buffer[1] != null) {
-                    int selected = selector.apply(buffer);
+                    int selected = checkedSelect(selector, buffer[0], buffer[1]);
                     if (!downstream.push(buffer[selected])) {
                         return false;
                     }
@@ -741,5 +750,22 @@ public final class StreamGatherers {
                     interleaver.start();
                     interleaver.emit(downstream);
                 });
+    }
+
+    /**
+     * Gives the selector an unmodifiable snapshot of both sides, as {@code StreamUtils.interleaveBy} does, and
+     * checks the index it returns in the same way. A {@code T} is a {@code U} for any supertype {@code U} of
+     * {@code T}, so the snapshot can be typed for the selector without a cast.
+     */
+    private static <U> int checkedSelect(ListSelector<U> selector, @Nullable U first, @Nullable U second) {
+        int selected = selector.select(Collections.<@Nullable U>unmodifiableList(Arrays.<@Nullable U>asList(first, second)));
+        if (selected < 0 || selected > 1) {
+            throw new IndexOutOfBoundsException("selector returned index " + selected + ", but there are 2 streams");
+        }
+        if ((selected == 0 ? first : second) == null) {
+            throw new IllegalStateException("selector returned index " + selected
+                    + ", but that stream has no more values");
+        }
+        return selected;
     }
 }

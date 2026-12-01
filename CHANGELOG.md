@@ -75,7 +75,14 @@ The JDK methods keep a parallel stream parallel.
   `StreamGatherers`: `takeWhileInclusive`, `takeUntil`, `takeUntilInclusive`, `skipWhileInclusive`, `skipUntil`,
   `skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex`, `stateful`,
   and, each taking a `Stream` or an `Iterable` as a second source, `zipWith`, `mergeWith`, `mergeToListWith` and
-  `interleaveWith` (the gatherer forms of `zip`, `merge`, `mergeToList` and `interleave`).
+  `interleaveWith` (the gatherer forms of `zip`, `merge`, `mergeToList` and `interleaveBy`). `interleaveWith` takes
+  a `ListSelector`.
+* `ListSelector`, a selector for interleaving that is given a list of the next item of each stream (null for a
+  stream that has run out) and returns the index of the item to take. It can be written as a lambda for a particular
+  element type. `Selector` extends it, so the selectors made by `Selectors` are `ListSelector`s too.
+* `StreamUtils.interleaveBy`, which interleaves streams using a `ListSelector`. It fails with
+  `IndexOutOfBoundsException` if the selector returns an index out of range, and with `IllegalStateException` if it
+  returns the index of a stream that has run out.
 * Javadoc on the whole public API.
 
 ### Fixed
@@ -84,6 +91,11 @@ The JDK methods keep a parallel stream parallel.
   completed.
 * The spliterator behind `aggregate` and `aggregateOnListCondition` returns `true` from `tryAdvance` when it emits
   the final group.
+* A selector written as a lambda or class for a particular element type, such as
+  `StreamUtils.interleave(options -> options[0] == null ? 1 : 0, streamOfStrings, otherStreamOfStrings)`, failed with
+  `ClassCastException` in `StreamUtils.interleave`, because the selector is given an `Object[]`
+  ([#43](https://github.com/poetix/protonpack/issues/43)). Use `StreamUtils.interleaveBy`, whose selector is given a
+  list. `interleave` is unchanged, and still works with the selectors made by `Selectors`.
 * Spliterator characteristics are corrected. `windowed`, `aggregate` and `groupRuns` report `ORDERED` when the source
   is ordered and never `SORTED`; zipped streams are `SIZED` when all their sources are; `interleave` and `merge` no
   longer report wrong characteristics.

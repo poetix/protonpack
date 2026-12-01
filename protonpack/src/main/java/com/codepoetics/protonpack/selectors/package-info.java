@@ -1,7 +1,8 @@
 /**
  * Selectors that decide the order in which
+ * {@link com.codepoetics.protonpack.StreamUtils#interleaveBy(ListSelector, java.util.stream.Stream[])} and
  * {@link com.codepoetics.protonpack.StreamUtils#interleave(java.util.function.Function, java.util.stream.Stream[])}
- * takes items from its streams.
+ * take items from their streams.
  */
 @NullMarked
 package com.codepoetics.protonpack.selectors;

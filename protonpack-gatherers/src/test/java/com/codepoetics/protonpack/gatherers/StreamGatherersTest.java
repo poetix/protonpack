@@ -2,6 +2,7 @@ package com.codepoetics.protonpack.gatherers;
 
 import com.codepoetics.protonpack.Indexed;
 import com.codepoetics.protonpack.StreamUtils;
+import com.codepoetics.protonpack.selectors.ListSelector;
 import com.codepoetics.protonpack.selectors.Selector;
 import com.codepoetics.protonpack.selectors.Selectors;
 import com.codepoetics.protonpack.stateful.StateMachine;
@@ -33,6 +34,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StreamGatherersTest {
@@ -98,7 +100,7 @@ class StreamGatherersTest {
     }
 
     /** A selector, named for test names, made afresh for each run because selectors may be stateful. */
-    private record SelectorSource(String name, Supplier<Selector<Integer>> make) {
+    private record SelectorSource(String name, Supplier<ListSelector<Integer>> make) {
         @Override
         public String toString() {
             return name;
@@ -108,14 +110,13 @@ class StreamGatherersTest {
     /**
      * Takes this stream's element on every third call and other's on the rest, falling back to whichever side
      * remains. Stateful, so it shows whether the selector is called the same number of times in the same order.
-     * Generic, as hand-written selectors must be: the selector is given an {@code Object[]}, which a lambda taking
-     * an {@code Integer[]} would fail to cast.
+     * A lambda for {@code Integer} elements, which a {@link ListSelector} may be.
      */
-    private static <T> Selector<T> oneInThree() {
+    private static ListSelector<Integer> oneInThree() {
         int[] calls = {0};
         return options -> {
             int preferred = calls[0]++ % 3 == 0 ? 0 : 1;
-            return options[preferred] != null ? preferred : 1 - preferred;
+            return options.get(preferred) != null ? preferred : 1 - preferred;
         };
     }
 
@@ -123,7 +124,7 @@ class StreamGatherersTest {
             new SelectorSource("roundRobin", Selectors::roundRobin),
             new SelectorSource("takeMin", Selectors::takeMin),
             new SelectorSource("takeMax", Selectors::takeMax),
-            new SelectorSource("oneInThree", StreamGatherersTest::<Integer>oneInThree));
+            new SelectorSource("oneInThree", StreamGatherersTest::oneInThree));
 
     private record InterleaveCase(SelectorSource selector, List<Integer> other) {
         @Override
@@ -246,10 +247,10 @@ class StreamGatherersTest {
 
                 // Fresh gatherers even for Iterable: each run needs a fresh selector on both sides.
                 .addForEachFresh("interleaveWith(Iterable)", INTERLEAVE_CASES,
-                        (s, c) -> StreamUtils.interleave(c.selector().make().get(), s, c.other().stream()),
+                        (s, c) -> StreamUtils.interleaveBy(c.selector().make().get(), s, c.other().stream()),
                         c -> StreamGatherers.interleaveWith(c.other(), c.selector().make().get()))
                 .addForEachFresh("interleaveWith(Stream)", INTERLEAVE_CASES,
-                        (s, c) -> StreamUtils.interleave(c.selector().make().get(), s, c.other().stream()),
+                        (s, c) -> StreamUtils.interleaveBy(c.selector().make().get(), s, c.other().stream()),
                         c -> StreamGatherers.interleaveWith(c.other().stream(), c.selector().make().get()))
 
                 .testsOn(INPUTS);
@@ -608,7 +609,7 @@ class StreamGatherersTest {
         Stream<Integer> secondCounted = secondSource.peek(_ -> second.incrementAndGet());
         List<Integer> output = (gatherer
                 ? firstCounted.gather(StreamGatherers.interleaveWith(secondCounted, Selectors.roundRobin()))
-                : StreamUtils.interleave(Selectors.<Integer>roundRobin(), firstCounted, secondCounted))
+                : StreamUtils.interleaveBy(Selectors.<Integer>roundRobin(), firstCounted, secondCounted))
                 .limit(limit)
                 .toList();
         return new Pulls(first.get(), second.get(), output);
@@ -658,7 +659,7 @@ class StreamGatherersTest {
     }
 
     @Test
-    void interleaveWithPullsAsManyElementsAsStreamUtilsInterleaveUntilDownstreamStops() {
+    void interleaveWithPullsAsManyElementsAsStreamUtilsInterleaveByUntilDownstreamStops() {
         for (int firstLength = 0; firstLength <= 4; firstLength++) {
             for (int secondLength = 0; secondLength <= 4; secondLength++) {
                 for (int limit = 0; limit <= 9; limit++) {
@@ -688,7 +689,8 @@ class StreamGatherersTest {
     }
 
     @Test
-    void interleaveWithShowsTheSelectorTheSameArraysAsStreamUtilsInterleave() {
+    void interleaveWithShowsTheSelectorTheSameOptionsAsStreamUtilsInterleaveBy() {
+        int legacyComparisons = 0;
         for (List<Integer> input : INPUTS) {
             for (List<Integer> other : SECOND_SOURCES) {
                 for (SelectorSource selector : SELECTORS) {
@@ -697,17 +699,36 @@ class StreamGatherersTest {
                     var gathered = input.stream()
                             .gather(StreamGatherers.interleaveWith(other, recording(selector.make().get(), gatheredCalls)))
                             .toList();
-                    var classic = StreamUtils.interleave(recording(selector.make().get(), classicCalls),
+                    var classic = StreamUtils.interleaveBy(recording(selector.make().get(), classicCalls),
                             input.stream(), other.stream()).toList();
                     String name = input + ", " + other + ", " + selector;
                     assertThat(name, gathered, equalTo(classic));
                     assertThat(name, gatheredCalls, equalTo(classicCalls));
+
+                    // The ready-made selectors also work with the array-based StreamUtils.interleave: same calls again.
+                    if (selector.make().get() instanceof Selector<Integer> fresh) {
+                        List<String> legacyCalls = new ArrayList<>();
+                        var legacy = StreamUtils.interleave(recordingArrays(fresh, legacyCalls),
+                                input.stream(), other.stream()).toList();
+                        assertThat(name, legacy, equalTo(classic));
+                        assertThat(name, legacyCalls, equalTo(classicCalls));
+                        legacyComparisons++;
+                    }
                 }
             }
         }
+        assertThat(legacyComparisons, equalTo(INPUTS.size() * SECOND_SOURCES.size() * 3));
     }
 
-    private static <T> Selector<T> recording(Selector<T> selector, List<String> calls) {
+    private static ListSelector<Integer> recording(ListSelector<Integer> selector, List<String> calls) {
+        return options -> {
+            int selected = selector.select(options);
+            calls.add(options + " -> " + selected);
+            return selected;
+        };
+    }
+
+    private static <T> Selector<T> recordingArrays(Selector<T> selector, List<String> calls) {
         return options -> {
             int selected = selector.apply(options);
             calls.add(Arrays.toString(options) + " -> " + selected);
@@ -725,18 +746,66 @@ class StreamGatherersTest {
         assertThat(other.taken.get(), equalTo(4));
     }
 
-    private static <T> Selector<T> takeOtherFirst() {
-        return options -> options[1] != null ? 1 : 0;
+    private static ListSelector<Integer> takeOtherFirst() {
+        return options -> options.get(1) != null ? 1 : 0;
     }
 
     @Test
-    void interleaveWithPassesTheSelectorAnObjectArrayAsStreamUtilsInterleaveDoes() {
-        Selector<Integer> lambdaOverIntegers = options -> options[0] != null ? 0 : 1;
+    void interleaveWithAcceptsASelectorLambdaForTheElementType() {
+        ListSelector<Integer> smallerFirst = options -> options.get(1) == null
+                || (options.get(0) != null && options.get(0) < options.get(1)) ? 0 : 1;
 
-        assertThrows(ClassCastException.class, () -> StreamUtils.interleave(lambdaOverIntegers, Stream.of(1), Stream.of(2)).toList());
-        assertThrows(ClassCastException.class,
-                () -> Stream.of(1).gather(StreamGatherers.interleaveWith(List.of(2), lambdaOverIntegers)).toList());
-        assertThat(Stream.of(1).gather(StreamGatherers.interleaveWith(List.of(2), takeOtherFirst())).toList(), contains(2, 1));
+        assertThat(Stream.of(1, 4, 6).gather(StreamGatherers.interleaveWith(List.of(2, 3, 5), smallerFirst)).toList(),
+                contains(1, 2, 3, 4, 5, 6));
+        assertThat(Stream.of(1, 4, 6).gather(StreamGatherers.interleaveWith(Stream.of(2, 3, 5), smallerFirst)).toList(),
+                contains(1, 2, 3, 4, 5, 6));
+        assertThat(Stream.of("a", "bbb").gather(StreamGatherers.interleaveWith(List.of("cc"),
+                        options -> options.get(1) != null && (options.get(0) == null || options.get(1).length() < options.get(0).length()) ? 1 : 0))
+                .toList(), contains("a", "cc", "bbb"));
+    }
+
+    @Test
+    void interleaveWithGivesTheSelectorAnUnmodifiableSnapshotItCanKeep() {
+        List<List<Integer>> seen = new ArrayList<>();
+        List<String> modified = new ArrayList<>();
+        ListSelector<Integer> roundRobin = Selectors.roundRobin();
+        ListSelector<Integer> keeping = options -> {
+            seen.add(options);
+            try {
+                options.set(0, 99);
+                modified.add(options.toString());
+            } catch (UnsupportedOperationException expected) {
+                // as it should be
+            }
+            return roundRobin.select(options);
+        };
+
+        assertThat(Stream.of(1, 2).gather(StreamGatherers.interleaveWith(List.of(10), keeping)).toList(), contains(1, 10, 2));
+        assertThat(seen, contains(Arrays.asList(1, 10), Arrays.asList(2, 10), Arrays.asList(2, null)));
+        assertThat(modified, is(empty()));
+    }
+
+    @Test
+    void interleaveWithRejectsTheIndexOfAMissingOrFinishedSideAsStreamUtilsInterleaveByDoes() {
+        ListSelector<Integer> two = options -> 2;
+        assertThat(assertThrows(IndexOutOfBoundsException.class,
+                () -> Stream.of(1).gather(StreamGatherers.interleaveWith(List.of(2), two)).toList()).getMessage(),
+                equalTo(assertThrows(IndexOutOfBoundsException.class,
+                        () -> StreamUtils.interleaveBy(two, Stream.of(1), Stream.of(2)).toList()).getMessage()));
+
+        // Always 1: other runs out after one element, and the selector chooses it again.
+        ListSelector<Integer> one = options -> 1;
+        assertThat(assertThrows(IllegalStateException.class,
+                () -> Stream.of(1).gather(StreamGatherers.interleaveWith(List.of(2), one)).toList()).getMessage(),
+                equalTo(assertThrows(IllegalStateException.class,
+                        () -> StreamUtils.interleaveBy(one, Stream.of(1), Stream.of(2)).toList()).getMessage()));
+
+        // Always 0: this stream runs out, and the selector chooses it again.
+        ListSelector<Integer> zero = options -> 0;
+        assertThat(assertThrows(IllegalStateException.class,
+                () -> Stream.of(1).gather(StreamGatherers.interleaveWith(List.of(2), zero)).toList()).getMessage(),
+                equalTo(assertThrows(IllegalStateException.class,
+                        () -> StreamUtils.interleaveBy(zero, Stream.of(1), Stream.of(2)).toList()).getMessage()));
     }
 
     @Test
@@ -759,7 +828,7 @@ class StreamGatherersTest {
                 .toList();
 
         assertThat(interleaved, contains(1, 10, 11, 12));
-        assertThat(interleaved, equalTo(StreamUtils.interleave(Selectors.<Integer>roundRobin(),
+        assertThat(interleaved, equalTo(StreamUtils.interleaveBy(Selectors.<Integer>roundRobin(),
                 first.stream(), second.stream()).toList()));
         // 3 is never read.
         assertThat(pulled.get(), equalTo(2));
@@ -769,7 +838,7 @@ class StreamGatherersTest {
                 .gather(StreamGatherers.interleaveWith(nullInOther, Selectors.roundRobin()))
                 .toList();
         assertThat(otherCut, contains(1, 10, 2, 3));
-        assertThat(otherCut, equalTo(StreamUtils.interleave(Selectors.<Integer>roundRobin(),
+        assertThat(otherCut, equalTo(StreamUtils.interleaveBy(Selectors.<Integer>roundRobin(),
                 Stream.of(1, 2, 3), nullInOther.stream()).toList()));
 
         List<Integer> leadingNull = Arrays.asList(null, 2);
