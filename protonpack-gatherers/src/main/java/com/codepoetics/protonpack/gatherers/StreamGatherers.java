@@ -9,8 +9,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Spliterator;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Gatherer;
 import java.util.stream.Gatherer.Downstream;
 import java.util.stream.Gatherer.Integrator;
@@ -19,7 +22,7 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Protonpack's single-stream operations as {@link Gatherer}s, for use with {@link Stream#gather(Gatherer)}.
+ * Protonpack's stream operations as {@link Gatherer}s, for use with {@link Stream#gather(Gatherer)}.
  * <p>
  * Where {@link com.codepoetics.protonpack.StreamUtils} wraps a whole stream, these slot into the middle of a
  * pipeline:
@@ -28,10 +31,15 @@ import org.jspecify.annotations.Nullable;
  *     .gather(StreamGatherers.groupRuns())
  *     .toList(); // [[1, 1], [2], [3, 3]]
  * }</pre>
- * Each gatherer is sequential and keeps the semantics of the {@code StreamUtils} method of the same name.
+ * Each gatherer is sequential and keeps the semantics of the {@code StreamUtils} method of the same name,
+ * with one exception: {@link #groupRuns(java.util.Comparator)} accepts null elements if its comparator does,
+ * where {@code StreamUtils.groupRuns} rejects them.
  * For {@code takeWhile}, {@code skipWhile} and fixed-size {@code aggregate}, use
  * {@link Stream#takeWhile}, {@link Stream#dropWhile} and {@link java.util.stream.Gatherers#windowFixed}.
  * Lists emitted by these gatherers are unmodifiable and may contain nulls.
+ * <p>
+ * A gatherer can also draw on a second source while it runs: {@code zipWith} pairs the stream's elements
+ * with those of another stream or iterable, as {@code StreamUtils.zip} does.
  */
 public final class StreamGatherers {
 
@@ -343,5 +351,80 @@ public final class StreamGatherers {
         try (outputs) {
             return outputs.allMatch(downstream::push);
         }
+    }
+
+    // ---------------------------------------------------------------- zipping
+
+    /**
+     * Pairs each element with the next element of {@code other}, passing on what the combiner makes of each
+     * pair, as {@link com.codepoetics.protonpack.StreamUtils#zip(Stream, Stream, BiFunction)} does with this
+     * stream on the left. Stops as soon as either side runs out, so either side may be infinite.
+     * <p>
+     * An element of {@code other} is taken only once an element of this stream has arrived to pair it with,
+     * so {@code other} is never read past the last pair. If {@code other} runs out first, the element of this
+     * stream that found no partner has already been pulled, and is discarded.
+     * <p>
+     * The gatherer reads {@code other} itself, so it can be used for one stream evaluation only: a second
+     * evaluation fails with the {@link IllegalStateException} that {@code other} throws when it is reused.
+     * The gatherer cannot close {@code other}; if {@code other} holds resources, the caller must close it.
+     * @param other The stream whose elements go on the right of each pair.
+     * @param combiner The function that combines an element of this stream (first) and one of {@code other} (second).
+     * @param <T> The type of the elements.
+     * @param <U> The type of the elements of {@code other}.
+     * @param <R> The type of the combined values.
+     * @return The gatherer.
+     */
+    public static <T extends @Nullable Object, U extends @Nullable Object, R extends @Nullable Object> Gatherer<T, ?, R> zipWith(
+            Stream<U> other, BiFunction<? super T, ? super U, ? extends R> combiner) {
+        Objects.requireNonNull(other, "other must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
+        return zipping(other::spliterator, combiner);
+    }
+
+    /**
+     * Pairs each element with the next element of {@code other}, passing on what the combiner makes of each
+     * pair, as {@link com.codepoetics.protonpack.StreamUtils#zip(Stream, Stream, BiFunction)} does with this
+     * stream on the left. Stops as soon as either side runs out, so either side may be infinite.
+     * <p>
+     * An element of {@code other} is taken only once an element of this stream has arrived to pair it with,
+     * so {@code other} is never read past the last pair. If {@code other} runs out first, the element of this
+     * stream that found no partner has already been pulled, and is discarded.
+     * <p>
+     * Each stream evaluation calls {@code other.spliterator()} and reads {@code other} afresh from there, so the
+     * gatherer can be reused if {@code other} can be traversed more than once, as a collection can. An
+     * {@code Iterable} that can only be traversed once supports one evaluation only, as the {@code Stream}
+     * overload does.
+     * @param other The elements that go on the right of each pair.
+     * @param combiner The function that combines an element of this stream (first) and one of {@code other} (second).
+     * @param <T> The type of the elements.
+     * @param <U> The type of the elements of {@code other}.
+     * @param <R> The type of the combined values.
+     * @return The gatherer.
+     */
+    public static <T extends @Nullable Object, U extends @Nullable Object, R extends @Nullable Object> Gatherer<T, ?, R> zipWith(
+            Iterable<U> other, BiFunction<? super T, ? super U, ? extends R> combiner) {
+        Objects.requireNonNull(other, "other must not be null");
+        Objects.requireNonNull(combiner, "combiner must not be null");
+        return zipping(other::spliterator, combiner);
+    }
+
+    private static <T extends @Nullable Object, U extends @Nullable Object, R extends @Nullable Object> Gatherer<T, ?, R> zipping(
+            Supplier<Spliterator<U>> others, BiFunction<? super T, ? super U, ? extends R> combiner) {
+
+        final class Zipper {
+            // A spliterator rather than an iterator: tryAdvance takes one element, where hasNext may read ahead.
+            private final Spliterator<U> rights = others.get();
+            private boolean more;
+
+            boolean zip(T left, Downstream<? super R> downstream) {
+                more = false;
+                boolean hadRight = rights.tryAdvance(right -> more = downstream.push(combiner.apply(left, right)));
+                return hadRight && more;
+            }
+        }
+
+        return Gatherer.ofSequential(
+                Zipper::new,
+                Integrator.<Zipper, T, R>of((zipper, left, downstream) -> zipper.zip(left, downstream)));
     }
 }

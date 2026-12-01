@@ -13,12 +13,14 @@ import org.junit.jupiter.api.TestFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Gatherer;
 import java.util.stream.Gatherers;
 import java.util.stream.IntStream;
@@ -75,30 +77,51 @@ class StreamGatherersTest {
             total -> total > 10,
             total -> Stream.of(-total));
 
+    /** Right-hand sides for zipping: across INPUTS, each is sometimes shorter, equal in length, and longer. */
+    private static final List<List<Integer>> OTHERS = List.of(
+            List.of(),
+            List.of(10, 11, 12, 13),
+            IntStream.range(10, 19).boxed().toList(),
+            IntStream.range(10, 22).boxed().toList());
+
     /**
      * Pairs of a StreamUtils operation and the gatherer that should mirror it, each becoming one test per input:
      * the gatherer must produce the same list as the StreamUtils method.
      */
     private static final class CaseList {
 
+        /** The gatherer comes from a supplier, so that single-use gatherers can be made afresh for each input. */
         private record Case<R>(String name,
                                Function<Stream<Integer>, Stream<R>> classic,
-                               Gatherer<Integer, ?, R> gatherer) {
+                               Supplier<Gatherer<Integer, ?, R>> gatherer) {
 
             DynamicTest on(List<Integer> input) {
                 return DynamicTest.dynamicTest(name + " on " + input, () -> assertThat(
-                        input.stream().gather(gatherer).toList(),
+                        input.stream().gather(gatherer.get()).toList(),
                         equalTo(classic.apply(input.stream()).toList())));
             }
         }
 
         private final List<Case<?>> cases = new ArrayList<>();
 
-        /** Adds one case. */
+        /** Adds one case, whose gatherer is reused across every input. */
         <R> CaseList add(String name,
                          Function<Stream<Integer>, Stream<R>> classic,
                          Gatherer<Integer, ?, R> gatherer) {
-            cases.add(new Case<>(name, classic, gatherer));
+            cases.add(new Case<>(name, classic, () -> gatherer));
+            return this;
+        }
+
+        /** Adds one case per parameter, with a gatherer made afresh for each input. */
+        <P, R> CaseList addForEachFresh(String name,
+                                        List<P> parameters,
+                                        BiFunction<Stream<Integer>, P, Stream<R>> classic,
+                                        Function<P, Gatherer<Integer, ?, R>> gatherer) {
+            for (P parameter : parameters) {
+                cases.add(new Case<>(name + "(" + parameter + ")",
+                        s -> classic.apply(s, parameter),
+                        () -> gatherer.apply(parameter)));
+            }
             return this;
         }
 
@@ -148,6 +171,13 @@ class StreamGatherersTest {
                 .add("stateful(running total until over ten)",
                         s -> Statefully.transform(s, RUNNING_TOTAL_UNTIL_OVER_TEN),
                         StreamGatherers.stateful(RUNNING_TOTAL_UNTIL_OVER_TEN))
+
+                .addForEach("zipWith(Iterable)", OTHERS,
+                        (s, other) -> StreamUtils.zip(s, other.stream(), StreamGatherersTest::pair),
+                        other -> StreamGatherers.zipWith(other, StreamGatherersTest::pair))
+                .addForEachFresh("zipWith(Stream)", OTHERS,
+                        (s, other) -> StreamUtils.zip(s, other.stream(), StreamGatherersTest::pair),
+                        other -> StreamGatherers.zipWith(other.stream(), StreamGatherersTest::pair))
 
                 .testsOn(INPUTS);
     }
@@ -222,5 +252,128 @@ class StreamGatherersTest {
 
         assertThat(result, contains(List.of(7, 8), List.of(1, 2)));
         assertThat(Stream.<Integer>empty().gather(StreamGatherers.groupRuns()).toList(), empty());
+    }
+
+    private static String pair(Object left, Object right) {
+        return left + ":" + right;
+    }
+
+    /** Counts the elements taken from it. */
+    private static final class CountingIterable<T> implements Iterable<T> {
+        private final Iterable<T> source;
+        private final AtomicInteger taken = new AtomicInteger();
+
+        CountingIterable(Iterable<T> source) {
+            this.source = source;
+        }
+
+        @Override
+        public Iterator<T> iterator() {
+            Iterator<T> iterator = source.iterator();
+            return new Iterator<>() {
+                @Override
+                public boolean hasNext() {
+                    return iterator.hasNext();
+                }
+
+                @Override
+                public T next() {
+                    taken.incrementAndGet();
+                    return iterator.next();
+                }
+            };
+        }
+    }
+
+    @Test
+    void zipWithStopsPullingAnInfiniteStreamOnceOtherRunsOut() {
+        var pulled = new AtomicInteger();
+        var zipped = Stream.iterate(0, i -> i + 1)
+                .peek(_ -> pulled.incrementAndGet())
+                .gather(StreamGatherers.zipWith(List.of("a", "b", "c"), StreamGatherersTest::pair))
+                .toList();
+
+        assertThat(zipped, contains("0:a", "1:b", "2:c"));
+        // The fourth element is pulled before zipWith can find that other has run out.
+        assertThat(pulled.get(), equalTo(4));
+    }
+
+    @Test
+    void zipWithAcceptsAnInfiniteOther() {
+        var taken = new AtomicInteger();
+        var zipped = Stream.of("a", "b", "c")
+                .gather(StreamGatherers.zipWith(
+                        Stream.iterate(0, i -> i + 1).peek(_ -> taken.incrementAndGet()),
+                        StreamGatherersTest::pair))
+                .toList();
+
+        assertThat(zipped, contains("a:0", "b:1", "c:2"));
+        assertThat(taken.get(), equalTo(3));
+    }
+
+    @Test
+    void zipWithTakesNothingFromOtherBeyondTheLastPair() {
+        var other = new CountingIterable<>(IntStream.range(0, 10).boxed().toList());
+
+        assertThat(Stream.of("a", "b").gather(StreamGatherers.zipWith(other, StreamGatherersTest::pair)).toList(),
+                contains("a:0", "b:1"));
+        assertThat(other.taken.get(), equalTo(2));
+
+        var pulled = new AtomicInteger();
+        assertThat(Stream.of("a", "b", "c", "d")
+                        .peek(_ -> pulled.incrementAndGet())
+                        .gather(StreamGatherers.zipWith(other, StreamGatherersTest::pair))
+                        .limit(2)
+                        .toList(),
+                contains("a:0", "b:1"));
+        assertThat(other.taken.get(), equalTo(4));
+        assertThat(pulled.get(), equalTo(2));
+    }
+
+    @Test
+    void zipWithPairsNullsOnEitherSide() {
+        var zipped = Stream.of("a", null, "c")
+                .gather(StreamGatherers.zipWith(Arrays.asList(null, 2, null), StreamGatherersTest::pair))
+                .toList();
+
+        assertThat(zipped, contains("a:null", "null:2", "c:null"));
+
+        List<String> combined = Stream.of(1, 2)
+                .gather(StreamGatherers.<Integer, Integer, String>zipWith(Stream.of(3, 4), (_, _) -> null))
+                .toList();
+        assertThat(combined, equalTo(Arrays.asList(null, null)));
+    }
+
+    @Test
+    void zipWithIterableCanBeReused() {
+        var other = new CountingIterable<>(List.of("x", "y"));
+        Gatherer<Integer, ?, String> zipping = StreamGatherers.zipWith(other, StreamGatherersTest::pair);
+
+        assertThat(Stream.of(1, 2, 3).gather(zipping).toList(), contains("1:x", "2:y"));
+        assertThat(Stream.of(4).gather(zipping).toList(), contains("4:x"));
+        assertThat(other.taken.get(), equalTo(3));
+    }
+
+    @Test
+    void zipWithStreamCanBeUsedOnlyOnce() {
+        Gatherer<Integer, ?, String> zipping = StreamGatherers.zipWith(Stream.of("x", "y"), StreamGatherersTest::pair);
+
+        assertThat(Stream.of(1, 2).gather(zipping).toList(), contains("1:x", "2:y"));
+        assertThrows(IllegalStateException.class, () -> Stream.of(3).gather(zipping).toList());
+    }
+
+    @Test
+    void zipWithRejectsNullArguments() {
+        var nullOther = assertThrows(NullPointerException.class,
+                () -> StreamGatherers.zipWith((Iterable<Integer>) null, StreamGatherersTest::pair));
+        assertThat(nullOther.getMessage(), equalTo("other must not be null"));
+        assertThrows(NullPointerException.class,
+                () -> StreamGatherers.zipWith((Stream<Integer>) null, StreamGatherersTest::pair));
+
+        var nullCombiner = assertThrows(NullPointerException.class,
+                () -> StreamGatherers.zipWith(List.of(1), null));
+        assertThat(nullCombiner.getMessage(), equalTo("combiner must not be null"));
+        assertThrows(NullPointerException.class,
+                () -> StreamGatherers.zipWith(Stream.of(1), null));
     }
 }
