@@ -55,6 +55,7 @@ public class SpliteratorCharacteristicsTest {
             named("zip list", s -> StreamUtils.zip(Arrays.asList(s, Stream.of(10, 11, 12)), l -> l)),
             named("zipWithIndex", StreamUtils::zipWithIndex),
             named("interleave", s -> StreamUtils.interleave(Selectors.roundRobin(), s, Stream.of(10, 11))),
+            named("interleaveBy", s -> StreamUtils.interleaveBy(Selectors.roundRobin(), s, Stream.of(10, 11))),
             named("merge", s -> StreamUtils.mergeToList(s, Stream.of(10, 11))),
             named("windowed", s -> StreamUtils.windowed(s, 2)),
             named("windowed lesser", s -> StreamUtils.windowed(s, 3, 2, true)),

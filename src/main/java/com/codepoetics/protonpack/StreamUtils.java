@@ -1,6 +1,7 @@
 package com.codepoetics.protonpack;
 
 import com.codepoetics.protonpack.functions.TriFunction;
+import com.codepoetics.protonpack.selectors.ListSelector;
 
 import java.util.*;
 import java.util.function.*;
@@ -128,6 +129,11 @@ public final class StreamUtils {
     @SuppressWarnings("unchecked")
     private static <T> Spliterator<T>[] spliterators(Stream<Stream<T>> streams) {
         return (Spliterator<T>[]) streams.map(BaseStream::spliterator).toArray(Spliterator[]::new);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> Spliterator<? extends T>[] wideSpliterators(Stream<? extends Stream<? extends T>> streams) {
+        return (Spliterator<? extends T>[]) streams.map(BaseStream::spliterator).toArray(Spliterator[]::new);
     }
 
     /**
@@ -365,10 +371,23 @@ public final class StreamUtils {
      *
      * See the {@link com.codepoetics.protonpack.selectors.Selectors} class for ready-made selectors for round-robin and sorted
      * item selection.
+     * <p>
+     * The array passed to the selector is an {@code Object[]}, whatever {@code T} is, and the same array is passed
+     * on every call, updated in place. A selector written as a lambda or class for a particular element type, such as
+     * {@code StreamUtils.<String>interleave(options -> options[0] == null ? 1 : 0, a, b)}, takes a {@code String[]},
+     * and so fails with {@link ClassCastException} when the stream is consumed. The selectors made by
+     * {@link com.codepoetics.protonpack.selectors.Selectors} work, as they are written inside generic methods. For any
+     * other selector, use {@link #interleaveBy(com.codepoetics.protonpack.selectors.ListSelector, Stream[])},
+     * whose selector is given a list.
+     * <p>
+     * The index returned by the selector is not checked: an index out of range fails with
+     * {@link ArrayIndexOutOfBoundsException}, and the index of a stream that has run out puts a null into the
+     * interleaved stream.
      * @param selector The selector function to use.
      * @param streams The streams to interleave.
      * @param <T> The type over which the interleaved streams stream.
      * @return An interleaved stream.
+     * @see #interleaveBy(com.codepoetics.protonpack.selectors.ListSelector, Stream[])
      */
     @SafeVarargs
     public static <T> Stream<T> interleave(Function<@Nullable T[], Integer> selector, Stream<T>... streams) {
@@ -388,16 +407,97 @@ public final class StreamUtils {
      *
      * See the {@link com.codepoetics.protonpack.selectors.Selectors} class for ready-made selectors for round-robin and sorted
      * item selection.
+     * <p>
+     * The array passed to the selector is an {@code Object[]}, whatever {@code T} is, and the same array is passed
+     * on every call, updated in place. A selector written as a lambda or class for a particular element type, such as
+     * {@code StreamUtils.<String>interleave(options -> options[0] == null ? 1 : 0, a, b)}, takes a {@code String[]},
+     * and so fails with {@link ClassCastException} when the stream is consumed. The selectors made by
+     * {@link com.codepoetics.protonpack.selectors.Selectors} work, as they are written inside generic methods. For any
+     * other selector, use {@link #interleaveBy(com.codepoetics.protonpack.selectors.ListSelector, List)},
+     * whose selector is given a list.
+     * <p>
+     * The index returned by the selector is not checked: an index out of range fails with
+     * {@link ArrayIndexOutOfBoundsException}, and the index of a stream that has run out puts a null into the
+     * interleaved stream.
      * @param selector The selector function to use.
      * @param streams The streams to interleave.
      * @param <T> The type over which the interleaved streams stream.
      * @return An interleaved stream.
+     * @see #interleaveBy(com.codepoetics.protonpack.selectors.ListSelector, List)
      */
     public static <T> Stream<T> interleave(Function<@Nullable T[], Integer> selector, List<Stream<T>> streams) {
         Objects.requireNonNull(selector, "selector must not be null");
         Objects.requireNonNull(streams, "streams must not be null");
         Spliterator<T>[] spliterators = spliterators(streams.stream());
         return StreamSupport.stream(InterleavingSpliterator.interleaving(spliterators, selector), false)
+                .onClose(closerFor(streams));
+    }
+
+    /**
+     * Construct a stream which interleaves the supplied streams, picking items using the supplied selector.
+     * <p>
+     * Each time an item is needed, the selector is given a list holding the next item of each stream, in the order
+     * the streams were given, with null for each stream that has no more items, and returns the index of the item to
+     * take. That item becomes the next item of the interleaved stream, and the stream it came from advances to its
+     * next item. The interleaved stream ends when every stream has run out; the selector is only called while at
+     * least one item is available.
+     * <p>
+     * The list given to the selector is an unmodifiable snapshot, a new one for each call, so the selector may keep
+     * it. Unlike the array given to {@link #interleave(Function, Stream[])}, it can be used by a selector written
+     * as a lambda for a particular element type:
+     * <pre>{@code
+     * Stream<String> interleaved = StreamUtils.interleaveBy(options -> options.get(0) == null ? 1 : 0, a, b);
+     * }</pre>
+     * The selectors made by {@link com.codepoetics.protonpack.selectors.Selectors}, for round-robin and sorted item
+     * selection, can be used here too.
+     * <p>
+     * A stream holding a null item is treated as having run out at that item. If the selector returns an index that
+     * is out of range, the interleaved stream fails with {@link IndexOutOfBoundsException}; if it returns the index
+     * of a stream that has run out, it fails with {@link IllegalStateException}. Closing the interleaved stream
+     * closes every source stream. The interleaved stream is sequential, and ordered if every source stream is.
+     * @param selector The selector to use.
+     * @param streams The streams to interleave.
+     * @param <T> The type over which the interleaved streams stream.
+     * @return An interleaved stream.
+     */
+    @SafeVarargs
+    public static <T> Stream<T> interleaveBy(ListSelector<? super T> selector, Stream<? extends T>... streams) {
+        Objects.requireNonNull(selector, "selector must not be null");
+        Objects.requireNonNull(streams, "streams must not be null");
+        Spliterator<? extends T>[] spliterators = wideSpliterators(Stream.of(streams));
+        return StreamSupport.stream(InterleavingSpliterator.interleavingBy(spliterators, selector), false)
+                .onClose(closerFor(streams));
+    }
+
+    /**
+     * Construct a stream which interleaves the supplied streams, picking items using the supplied selector.
+     * <p>
+     * Each time an item is needed, the selector is given a list holding the next item of each stream, in the order
+     * of {@code streams}, with null for each stream that has no more items, and returns the index of the item to
+     * take. That item becomes the next item of the interleaved stream, and the stream it came from advances to its
+     * next item. The interleaved stream ends when every stream has run out; the selector is only called while at
+     * least one item is available.
+     * <p>
+     * The list given to the selector is an unmodifiable snapshot, a new one for each call, so the selector may keep
+     * it. Unlike the array given to {@link #interleave(Function, List)}, it can be used by a selector written as a
+     * lambda for a particular element type. The selectors made by
+     * {@link com.codepoetics.protonpack.selectors.Selectors}, for round-robin and sorted item selection, can be used
+     * here too.
+     * <p>
+     * A stream holding a null item is treated as having run out at that item. If the selector returns an index that
+     * is out of range, the interleaved stream fails with {@link IndexOutOfBoundsException}; if it returns the index
+     * of a stream that has run out, it fails with {@link IllegalStateException}. Closing the interleaved stream
+     * closes every source stream. The interleaved stream is sequential, and ordered if every source stream is.
+     * @param selector The selector to use.
+     * @param streams The streams to interleave.
+     * @param <T> The type over which the interleaved streams stream.
+     * @return An interleaved stream.
+     */
+    public static <T> Stream<T> interleaveBy(ListSelector<? super T> selector, List<? extends Stream<? extends T>> streams) {
+        Objects.requireNonNull(selector, "selector must not be null");
+        Objects.requireNonNull(streams, "streams must not be null");
+        Spliterator<? extends T>[] spliterators = wideSpliterators(streams.stream());
+        return StreamSupport.stream(InterleavingSpliterator.interleavingBy(spliterators, selector), false)
                 .onClose(closerFor(streams));
     }
 

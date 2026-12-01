@@ -15,7 +15,7 @@ Protonpack provides the following:
 * `zip` and `zipWithIndex`
 * `unfold`
 * `windowed`, `aggregate` and `groupRuns`
-* `interleave` and `merge`
+* `interleaveBy`, `interleave` and `merge`
 * `MapStream`
 * `Streamable<T>`
 * `unique` and `CompletableFuture` collectors
@@ -47,6 +47,9 @@ For full API documentation, see <https://javadoc.io/doc/com.codepoetics/protonpa
   `NullPointerException`. Before, a null item was passed to the condition. The machine's terminal (null) state is
   now final: it outputs nothing more, rather than throwing.
 * `zipWithIndex` no longer calls `close()` on its source stream twice.
+* Added `ListSelector` and `StreamUtils.interleaveBy`. A selector written as a lambda for a concrete element type
+  failed with `ClassCastException` in `interleave` (#43), because `interleave` passes the selector an `Object[]`.
+  `interleaveBy` is the fix, and gives the selector a list. `interleave` is unchanged.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
 
@@ -90,6 +93,32 @@ List<String> zipped = StreamUtils.zip(streamA,
 assertThat(zipped,
            contains("A is for Apple", "B is for Banana", "C is for Carrot"));
 ```
+
+## interleave
+
+Interleaves streams, using a selector to choose which stream to take the next item from. The selector is given a
+list holding the next item of each stream, with null for a stream that has run out, and returns the index of the item
+to take. `Selectors` has ready-made selectors: `roundRobin`, `takeMin` and `takeMax`.
+
+```java
+List<String> roundRobin = StreamUtils.interleaveBy(Selectors.roundRobin(),
+        Stream.of("a", "b", "c"), Stream.of("1", "2"), Stream.of("X"))
+        .collect(Collectors.toList());  // [a, 1, X, b, 2, c]
+
+// Take whichever next item is shorter, the first stream's on a tie.
+ListSelector<String> shorterFirst = options -> {
+    String first = options.get(0);
+    String second = options.get(1);
+    return second == null || (first != null && first.length() <= second.length()) ? 0 : 1;
+};
+List<String> words = StreamUtils.interleaveBy(shorterFirst,
+        Stream.of("a", "ccc", "eeeee"), Stream.of("bb", "dddd"))
+        .collect(Collectors.toList());  // [a, bb, ccc, dddd, eeeee]
+```
+
+`StreamUtils.interleave` does the same but gives the selector an `Object[]`. A selector written as a lambda for a
+particular element type, such as `options -> options[0] == null ? 1 : 0` for a stream of strings, fails with
+`ClassCastException`, so use `interleaveBy`. The `Selectors` work with both. `interleave` is unchanged.
 
 ## unfold
 

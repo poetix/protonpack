@@ -2,6 +2,7 @@ package com.codepoetics.protonpack;
 
 import com.codepoetics.protonpack.functions.TriFunction;
 import com.codepoetics.protonpack.maps.MapStream;
+import com.codepoetics.protonpack.selectors.Selectors;
 import com.codepoetics.protonpack.stateful.StateMachine;
 import com.codepoetics.protonpack.stateful.StateMachines;
 import com.codepoetics.protonpack.stateful.Transition;
@@ -106,6 +107,9 @@ class NullContractTest {
                 () -> StateMachines.tagging("s", (s, t) -> s));
         instances.put(com.codepoetics.protonpack.stateful.ComposedStateMachine.class,
                 () -> StateMachine.create(() -> "s", (s, i) -> Transition.to(s)));
+        // ListSelector's only method is abstract; check it on the implementation the library supplies.
+        instances.put(com.codepoetics.protonpack.selectors.ListSelector.class, Selectors::roundRobin);
+        instances.put(com.codepoetics.protonpack.selectors.Selector.class, Selectors::roundRobin);
         return instances;
     }
 

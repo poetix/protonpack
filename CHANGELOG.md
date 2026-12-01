@@ -16,5 +16,8 @@
   `NullPointerException`. Before, a null item was passed to the condition. The machine's terminal (null) state is
   now final: it outputs nothing more, rather than throwing.
 * `zipWithIndex` no longer calls `close()` on its source stream twice.
+* Added `ListSelector` and `StreamUtils.interleaveBy`.
+* Fixed: selectors written as lambdas for a concrete element type failed with `ClassCastException` in `interleave`
+  (#43). `interleaveBy` is the fix, and `interleave` is unchanged.
 
 2.x (Java 17+) is developed separately. Earlier history is in git.
