@@ -36,6 +36,7 @@ public interface Selector<T> extends Function<@Nullable T[], Integer>, ListSelec
     @SuppressWarnings("unchecked")
     default int select(List<@Nullable T> options) {
         Objects.requireNonNull(options, "options must not be null");
-        return apply((@Nullable T[]) options.toArray());
+        // toArray(new Object[0]), not toArray(): on Java 8 some lists return an array of their element type from toArray().
+        return apply((@Nullable T[]) options.toArray(new Object[0]));
     }
 }
