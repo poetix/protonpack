@@ -11,13 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Gatherer;
+import java.util.stream.Gatherers;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -29,84 +32,135 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StreamGatherersTest {
 
-    /** Inputs with runs, repeats and nulls-free variety; lengths 0 to 9. */
+    /** Lengths 0 to 9, with runs and repeats of the values 0 to 3. */
     private static final List<List<Integer>> INPUTS = IntStream.rangeClosed(0, 9)
             .mapToObj(n -> IntStream.range(0, n).map(i -> (i * 7 + n) % 4).boxed().toList())
             .toList();
 
-    private static final List<Predicate<Integer>> CONDITIONS = List.of(
-            i -> i < 2, i -> i == 3, i -> i % 2 == 0, _ -> true, _ -> false);
+    /** A predicate that names itself in test names. */
+    private record Condition(String description, Predicate<Integer> predicate) implements Predicate<Integer> {
+        @Override
+        public boolean test(Integer i) {
+            return predicate.test(i);
+        }
 
-    /** Each case: same output from the gatherer as from the StreamUtils method it mirrors. */
-    private record Case<R>(String name,
-                           Function<Stream<Integer>, Stream<R>> classic,
-                           Gatherer<Integer, ?, R> gatherer) {
+        @Override
+        public String toString() {
+            return description;
+        }
+    }
 
-        DynamicTest on(List<Integer> input) {
-            return DynamicTest.dynamicTest(name + " on " + input, () -> assertThat(
-                    input.stream().gather(gatherer).toList(),
-                    equalTo(classic.apply(input.stream()).toList())));
+    private static final List<Condition> CONDITIONS = List.of(
+            new Condition("i < 2", i -> i < 2),
+            new Condition("i == 3", i -> i == 3),
+            new Condition("i is even", i -> i % 2 == 0),
+            new Condition("always", _ -> true),
+            new Condition("never", _ -> false));
+
+    private record WindowShape(int size, int skip, boolean allowLesserSize) {
+        @Override
+        public String toString() {
+            return "%d, %d, %b".formatted(size, skip, allowLesserSize);
+        }
+    }
+
+    private static final List<WindowShape> WINDOW_SHAPES = IntStream.rangeClosed(1, 4).boxed()
+            .flatMap(size -> IntStream.rangeClosed(1, 5).boxed()
+                    .flatMap(skip -> Stream.of(false, true).map(lesser -> new WindowShape(size, skip, lesser))))
+            .toList();
+
+    private static final StateMachine<Integer, Integer, Integer> RUNNING_TOTAL_UNTIL_OVER_TEN = StateMachine.create(
+            () -> 0,
+            (total, i) -> Transition.to(total + i, total + i),
+            total -> total > 10,
+            total -> Stream.of(-total));
+
+    /**
+     * Pairs of a StreamUtils operation and the gatherer that should mirror it, each becoming one test per input:
+     * the gatherer must produce the same list as the StreamUtils method.
+     */
+    private static final class CaseList {
+
+        private record Case<R>(String name,
+                               Function<Stream<Integer>, Stream<R>> classic,
+                               Gatherer<Integer, ?, R> gatherer) {
+
+            DynamicTest on(List<Integer> input) {
+                return DynamicTest.dynamicTest(name + " on " + input, () -> assertThat(
+                        input.stream().gather(gatherer).toList(),
+                        equalTo(classic.apply(input.stream()).toList())));
+            }
+        }
+
+        private final List<Case<?>> cases = new ArrayList<>();
+
+        /** Adds one case. */
+        <R> CaseList add(String name,
+                         Function<Stream<Integer>, Stream<R>> classic,
+                         Gatherer<Integer, ?, R> gatherer) {
+            cases.add(new Case<>(name, classic, gatherer));
+            return this;
+        }
+
+        /** Adds one case per parameter, named {@code name(parameter)}. */
+        <P, R> CaseList addForEach(String name,
+                                   List<P> parameters,
+                                   BiFunction<Stream<Integer>, P, Stream<R>> classic,
+                                   Function<P, Gatherer<Integer, ?, R>> gatherer) {
+            for (P parameter : parameters) {
+                add(name + "(" + parameter + ")", s -> classic.apply(s, parameter), gatherer.apply(parameter));
+            }
+            return this;
+        }
+
+        Stream<DynamicTest> testsOn(List<List<Integer>> inputs) {
+            return cases.stream().flatMap(c -> inputs.stream().map(c::on));
         }
     }
 
     @TestFactory
     Stream<DynamicTest> gatherersMatchStreamUtils() {
-        List<Case<?>> cases = new ArrayList<>();
+        return new CaseList()
+                .addForEach("takeWhileInclusive", CONDITIONS, StreamUtils::takeWhileInclusive, StreamGatherers::takeWhileInclusive)
+                .addForEach("takeUntil", CONDITIONS, StreamUtils::takeUntil, StreamGatherers::takeUntil)
+                .addForEach("takeUntilInclusive", CONDITIONS, StreamUtils::takeUntilInclusive, StreamGatherers::takeUntilInclusive)
+                .addForEach("skipWhileInclusive", CONDITIONS, StreamUtils::skipWhileInclusive, StreamGatherers::skipWhileInclusive)
+                .addForEach("skipUntil", CONDITIONS, StreamUtils::skipUntil, StreamGatherers::skipUntil)
+                .addForEach("skipUntilInclusive", CONDITIONS, StreamUtils::skipUntilInclusive, StreamGatherers::skipUntilInclusive)
 
-        for (int c = 0; c < CONDITIONS.size(); c++) {
-            var condition = CONDITIONS.get(c);
-            cases.add(new Case<>("takeWhileInclusive#" + c, s -> StreamUtils.takeWhileInclusive(s, condition), StreamGatherers.takeWhileInclusive(condition)));
-            cases.add(new Case<>("takeUntil#" + c, s -> StreamUtils.takeUntil(s, condition), StreamGatherers.takeUntil(condition)));
-            cases.add(new Case<>("takeUntilInclusive#" + c, s -> StreamUtils.takeUntilInclusive(s, condition), StreamGatherers.takeUntilInclusive(condition)));
-            cases.add(new Case<>("skipWhileInclusive#" + c, s -> StreamUtils.skipWhileInclusive(s, condition), StreamGatherers.skipWhileInclusive(condition)));
-            cases.add(new Case<>("skipUntil#" + c, s -> StreamUtils.skipUntil(s, condition), StreamGatherers.skipUntil(condition)));
-            cases.add(new Case<>("skipUntilInclusive#" + c, s -> StreamUtils.skipUntilInclusive(s, condition), StreamGatherers.skipUntilInclusive(condition)));
-        }
+                .addForEach("windowed", WINDOW_SHAPES,
+                        (s, w) -> StreamUtils.windowed(s, w.size(), w.skip(), w.allowLesserSize()),
+                        w -> StreamGatherers.windowed(w.size(), w.skip(), w.allowLesserSize()))
 
-        for (int size = 1; size <= 4; size++) {
-            for (int skip = 1; skip <= 5; skip++) {
-                for (boolean lesser : new boolean[] {false, true}) {
-                    int sz = size, sk = skip;
-                    cases.add(new Case<>("windowed(%d,%d,%b)".formatted(size, skip, lesser),
-                            s -> StreamUtils.windowed(s, sz, sk, lesser), StreamGatherers.windowed(size, skip, lesser)));
-                }
-            }
-            int sz = size;
-            cases.add(new Case<>("aggregateOnListCondition(size<" + size + ")",
-                    s -> StreamUtils.aggregateOnListCondition(s, (list, _) -> list.size() < sz),
-                    StreamGatherers.aggregateOnListCondition((list, _) -> list.size() < sz)));
-        }
+                .addForEach("aggregateOnListCondition(size < n)", List.of(1, 2, 3, 4),
+                        (s, n) -> StreamUtils.aggregateOnListCondition(s, (list, _) -> list.size() < n),
+                        n -> StreamGatherers.aggregateOnListCondition((list, _) -> list.size() < n))
+                .add("aggregate(a <= b)",
+                        s -> StreamUtils.aggregate(s, (a, b) -> a <= b),
+                        StreamGatherers.aggregate((a, b) -> a <= b))
 
-        cases.add(new Case<>("aggregate(<=)", s -> StreamUtils.aggregate(s, (a, b) -> a <= b), StreamGatherers.aggregate((a, b) -> a <= b)));
-        cases.add(new Case<>("groupRuns()", StreamUtils::groupRuns, StreamGatherers.groupRuns()));
-        cases.add(new Case<>("groupRuns(parity)",
-                s -> StreamUtils.groupRuns(s, Comparator.comparingInt(i -> i % 2)),
-                StreamGatherers.groupRuns(Comparator.comparingInt(i -> i % 2))));
-        cases.add(new Case<>("zipWithIndex", StreamUtils::zipWithIndex, StreamGatherers.zipWithIndex()));
+                .add("groupRuns()", StreamUtils::groupRuns, StreamGatherers.groupRuns())
+                .add("groupRuns(by parity)",
+                        s -> StreamUtils.groupRuns(s, Comparator.comparingInt(i -> i % 2)),
+                        StreamGatherers.groupRuns(Comparator.comparingInt(i -> i % 2)))
 
-        StateMachine<Integer, Integer, Integer> runningTotalUntilOverTen = StateMachine.create(
-                () -> 0,
-                (total, i) -> Transition.to(total + i, total + i),
-                total -> total > 10,
-                total -> Stream.of(-total));
-        cases.add(new Case<>("stateful(runningTotal)",
-                s -> Statefully.transform(s, runningTotalUntilOverTen), StreamGatherers.stateful(runningTotalUntilOverTen)));
+                .add("zipWithIndex()", StreamUtils::zipWithIndex, StreamGatherers.zipWithIndex())
+                .add("stateful(running total until over ten)",
+                        s -> Statefully.transform(s, RUNNING_TOTAL_UNTIL_OVER_TEN),
+                        StreamGatherers.stateful(RUNNING_TOTAL_UNTIL_OVER_TEN))
 
-        return cases.stream().flatMap(c -> INPUTS.stream().map(c::on));
+                .testsOn(INPUTS);
     }
 
     @Test
     void windowsMayContainNulls() {
-        List<Integer> withNull = new ArrayList<>();
-        withNull.add(1);
-        withNull.add(null);
-        withNull.add(3);
+        List<Integer> withNull = Arrays.asList(1, null, 3);
 
         var windows = withNull.stream().gather(StreamGatherers.windowed(2)).toList();
 
         assertThat(windows, equalTo(List.of(
-                java.util.Arrays.asList(1, null),
-                java.util.Arrays.asList(null, 3))));
+                Arrays.asList(1, null),
+                Arrays.asList(null, 3))));
     }
 
     @Test
@@ -163,7 +217,7 @@ class StreamGatherersTest {
     void composesWithJdkGatherers() {
         var result = Stream.of(5, 6, 7, 8, 1, 2)
                 .gather(StreamGatherers.skipUntil(i -> i == 7))
-                .gather(java.util.stream.Gatherers.windowFixed(2))
+                .gather(Gatherers.windowFixed(2))
                 .toList();
 
         assertThat(result, contains(List.of(7, 8), List.of(1, 2)));
