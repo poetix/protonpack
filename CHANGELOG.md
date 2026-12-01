@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.17 (unreleased)
+
+* The API is annotated for nullness with [JSpecify](https://jspecify.dev). This adds a new, tiny compile-scope
+  dependency, `org.jspecify:jspecify`.
+* Public methods now throw `NullPointerException`, with a message naming the parameter, when given a null argument
+  that is not marked `@Nullable`.
+* `CompletableFutures.toFutureList()` now completes for an empty stream.
+* Spliterator characteristics are corrected. For example, `windowed` and `groupRuns` now report `ORDERED` when the
+  source is ordered, and no longer report `SORTED`.
+* The `tryAdvance` return value of the `aggregate` spliterator is fixed: it now returns true when it emits the
+  final group.
+* A typo in the `NonUniqueValueException` message is fixed ("Duplicate values found").
+
+2.x (Java 17+) is developed separately. Earlier history is in git.
