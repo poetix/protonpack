@@ -2,9 +2,12 @@ package com.codepoetics.protonpack;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -115,5 +118,40 @@ public class ZipTest {
                 .collect(Collectors.toList());
 
         assertThat(zipped, is(empty()));
+    }
+
+    @Test public void
+    zip_with_index_runs_the_source_close_handler_once() {
+        // A regression guard only: a JDK stream runs its close handlers at most once however often close() is
+        // called, so this passes even if zipWithIndex closes the source twice. The next test pins that.
+        AtomicInteger closes = new AtomicInteger();
+        Stream<String> source = Stream.of("Foo", "Bar").onClose(closes::incrementAndGet);
+
+        StreamUtils.zipWithIndex(source).close();
+
+        assertThat(closes.get(), equalTo(1));
+    }
+
+    @Test public void
+    zip_with_index_calls_close_on_the_source_exactly_once() {
+        // Counts calls to close() itself, which the JDK's idempotent close would hide from a close handler.
+        AtomicInteger closeCalls = new AtomicInteger();
+        Stream<String> delegate = Stream.of("Foo", "Bar");
+        @SuppressWarnings("unchecked")
+        Stream<String> source = (Stream<String>) Proxy.newProxyInstance(
+                Stream.class.getClassLoader(), new Class<?>[]{Stream.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("close") && method.getParameterCount() == 0) {
+                        closeCalls.incrementAndGet();
+                    }
+                    try {
+                        return method.invoke(delegate, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+
+        StreamUtils.zipWithIndex(source).close();
+
+        assertThat(closeCalls.get(), equalTo(1));
     }
 }

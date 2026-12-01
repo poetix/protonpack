@@ -43,6 +43,10 @@ For full API documentation, see <https://javadoc.io/doc/com.codepoetics/protonpa
 * The `tryAdvance` return value of the `aggregate` spliterator is fixed: it now returns true when it emits the
   final group.
 * A typo in the `NonUniqueValueException` message is fixed ("Duplicate values found").
+* `Statefully.findLastMatching` (that is, `LastMatchingFinderStateMachine.apply`) now rejects a null item with a
+  `NullPointerException`. Before, a null item was passed to the condition. The machine's terminal (null) state is
+  now final: it outputs nothing more, rather than throwing.
+* `zipWithIndex` no longer calls `close()` on its source stream twice.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
 
@@ -173,6 +177,11 @@ mode as they compile: a nullness error fails the build. The conventions are:
 * A public method checks each reference parameter that is not `@Nullable` with
   `Objects.requireNonNull(param, "param must not be null")` before doing anything else. Private and
   package-private methods assume their callers have already done this.
+
+`NullContractTest` enforces the last rule by reflection. It finds every public type in the library, and for each
+public method and constructor it passes a null for each non-`@Nullable` reference parameter in turn. It expects a
+`NullPointerException` thrown at call time, with the message `<parameterName> must not be null`. The main classes are
+compiled with `-parameters` so that it can check the parameter name.
 
 ## Releasing
 

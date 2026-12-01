@@ -57,8 +57,7 @@ public final class StreamUtils {
      */
     public static <T extends @Nullable Object> Stream<Indexed<T>> zipWithIndex(Stream<T> source) {
         Objects.requireNonNull(source, "source must not be null");
-        return zip(indices().mapToObj(Long::valueOf), source, Indexed::index)
-                .onClose(source::close);
+        return zip(indices().mapToObj(Long::valueOf), source, Indexed::index);
     }
 
     /**

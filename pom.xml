@@ -122,6 +122,9 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
+                        <!-- Keep parameter names in the class files (MethodParameters), so that NullContractTest can
+                             check each "<param> must not be null" message names the right parameter. -->
+                        <parameters>true</parameters>
                         <compilerArgs>
                             <arg>-Xlint:all</arg>
                             <arg>-Xlint:-options</arg>

@@ -12,5 +12,9 @@
 * The `tryAdvance` return value of the `aggregate` spliterator is fixed: it now returns true when it emits the
   final group.
 * A typo in the `NonUniqueValueException` message is fixed ("Duplicate values found").
+* `Statefully.findLastMatching` (that is, `LastMatchingFinderStateMachine.apply`) now rejects a null item with a
+  `NullPointerException`. Before, a null item was passed to the condition. The machine's terminal (null) state is
+  now final: it outputs nothing more, rather than throwing.
+* `zipWithIndex` no longer calls `close()` on its source stream twice.
 
 2.x (Java 17+) is developed separately. Earlier history is in git.

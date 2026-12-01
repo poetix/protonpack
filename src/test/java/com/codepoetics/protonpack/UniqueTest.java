@@ -33,4 +33,12 @@ public class UniqueTest {
         assertThrows(NonUniqueValueException.class, () ->
                 Stream.of(1, 2, 3).filter(i -> i > 1).collect(CollectorUtils.unique()));
     }
+
+    @Test public void
+    non_unique_exception_message_names_the_duplicates() {
+        NonUniqueValueException thrown = assertThrows(NonUniqueValueException.class, () ->
+                Stream.of(1, 2, 3).filter(i -> i > 1).collect(CollectorUtils.unique()));
+
+        assertThat(thrown.getMessage(), equalTo("Duplicate values found: 2 and 3"));
+    }
 }
