@@ -12,27 +12,27 @@ import org.jspecify.annotations.Nullable;
  * @param <T> The type of the items.
  */
 public final class SubsetCheckingStateMachine<T extends @Nullable Object> implements StateMachine<Set<T>, T, T> {
-  private final Set<? extends T> subset;
+    private final Set<? extends T> subset;
 
-  SubsetCheckingStateMachine(Set<? extends T> subset) {
-    this.subset = subset;
-  }
+    SubsetCheckingStateMachine(Set<? extends T> subset) {
+        this.subset = subset;
+    }
 
-  @Override
-  public Transition<Set<T>, T> apply(Set<T> state, T element) {
-    Objects.requireNonNull(state, "state must not be null");
-    state.remove(element);
-    return Transition.to(state, element);
-  }
+    @Override
+    public Transition<Set<T>, T> apply(Set<T> state, T element) {
+        Objects.requireNonNull(state, "state must not be null");
+        state.remove(element);
+        return Transition.to(state, element);
+    }
 
-  @Override
-  public boolean isTerminal(Set<T> state) {
-    Objects.requireNonNull(state, "state must not be null");
-    return state.isEmpty();
-  }
+    @Override
+    public boolean isTerminal(Set<T> state) {
+        Objects.requireNonNull(state, "state must not be null");
+        return state.isEmpty();
+    }
 
-  @Override
-  public Set<T> getInitialState() {
-    return new HashSet<>(subset);
-  }
+    @Override
+    public Set<T> getInitialState() {
+        return new HashSet<>(subset);
+    }
 }

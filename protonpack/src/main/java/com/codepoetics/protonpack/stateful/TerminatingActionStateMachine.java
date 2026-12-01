@@ -12,26 +12,26 @@ import org.jspecify.annotations.Nullable;
  */
 public final class TerminatingActionStateMachine<T extends @Nullable Object> implements StateMachine<Boolean, T, Void> {
 
-  private final Function<? super T, Boolean> action;
+    private final Function<? super T, Boolean> action;
 
-  TerminatingActionStateMachine(Function<? super T, Boolean> action) {
-    this.action = action;
-  }
+    TerminatingActionStateMachine(Function<? super T, Boolean> action) {
+        this.action = action;
+    }
 
-  @Override
-  public Transition<Boolean, Void> apply(Boolean shouldContinue, T item) {
-    Objects.requireNonNull(shouldContinue, "shouldContinue must not be null");
-    return Transition.to(shouldContinue && action.apply(item));
-  }
+    @Override
+    public Transition<Boolean, Void> apply(Boolean shouldContinue, T item) {
+        Objects.requireNonNull(shouldContinue, "shouldContinue must not be null");
+        return Transition.to(shouldContinue && action.apply(item));
+    }
 
-  @Override
-  public boolean isTerminal(Boolean state) {
-    Objects.requireNonNull(state, "state must not be null");
-    return !state;
-  }
+    @Override
+    public boolean isTerminal(Boolean state) {
+        Objects.requireNonNull(state, "state must not be null");
+        return !state;
+    }
 
-  @Override
-  public Boolean getInitialState() {
-    return true;
-  }
+    @Override
+    public Boolean getInitialState() {
+        return true;
+    }
 }

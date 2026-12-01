@@ -1,7 +1,19 @@
 package com.codepoetics.protonpack;
 
-import java.util.*;
-import java.util.function.*;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.BinaryOperator;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -150,7 +162,6 @@ public interface Streamable<T extends @Nullable Object> extends Supplier<Stream<
         Objects.requireNonNull(predicate, "predicate must not be null");
         return transform(s -> s.filter(predicate));
     }
-
 
     /**
      * Transform this streamable's streams with the supplied filter predicate, rejecting items which match the predicate.

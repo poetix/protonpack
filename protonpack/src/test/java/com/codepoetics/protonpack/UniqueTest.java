@@ -24,7 +24,7 @@ public class UniqueTest {
     }
 
     @Test public void
-    returns_unique_nullable_item(){
+    returns_unique_nullable_item() {
         assertThat(Stream.of(1, 2, 3).filter(i -> i > 2).collect(CollectorUtils.uniqueNullable()), equalTo(3));
     }
 

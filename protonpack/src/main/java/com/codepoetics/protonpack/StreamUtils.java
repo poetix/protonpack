@@ -2,9 +2,24 @@ package com.codepoetics.protonpack;
 
 import com.codepoetics.protonpack.functions.TriFunction;
 
-import java.util.*;
-import java.util.function.*;
-import java.util.stream.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Spliterator;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.BaseStream;
+import java.util.stream.DoubleStream;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.jspecify.annotations.Nullable;
 
@@ -281,7 +296,7 @@ public final class StreamUtils {
      * @return A stream of lists representing the windows
      * @throws IllegalArgumentException if {@code windowSize} is not positive
      */
-    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<? extends T> source, int windowSize){
+    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<? extends T> source, int windowSize) {
         Objects.requireNonNull(source, "source must not be null");
         return windowed(source, windowSize, 1);
     }
@@ -305,7 +320,7 @@ public final class StreamUtils {
      * @return A stream of lists representing the windows
      * @throws IllegalArgumentException if {@code windowSize} or {@code skip} is not positive
      */
-    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<? extends T> source, int windowSize, int skip){
+    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<? extends T> source, int windowSize, int skip) {
         Objects.requireNonNull(source, "source must not be null");
         return windowed(source, windowSize, skip, false);
     }
@@ -331,7 +346,7 @@ public final class StreamUtils {
      * @return A stream of lists representing the windows
      * @throws IllegalArgumentException if {@code windowSize} or {@code skip} is not positive
      */
-    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<? extends T> source, int windowSize, int skip, boolean allowLesserSize){
+    public static <T extends @Nullable Object> Stream<List<T>> windowed(Stream<? extends T> source, int windowSize, int skip, boolean allowLesserSize) {
         Objects.requireNonNull(source, "source must not be null");
         if (windowSize <= 0) {
             throw new IllegalArgumentException("Positive window size expected, was: " + windowSize);
@@ -351,7 +366,7 @@ public final class StreamUtils {
      * @param <T> The type over which to stream
      * @return A stream of lists of grouped runs
      */
-    public static <T extends Comparable<? super T>> Stream<List<T>> groupRuns(Stream<? extends T> source){
+    public static <T extends Comparable<? super T>> Stream<List<T>> groupRuns(Stream<? extends T> source) {
         Objects.requireNonNull(source, "source must not be null");
         return groupRuns(source, Comparable::compareTo);
     }
@@ -365,7 +380,7 @@ public final class StreamUtils {
      * @param <T> The type over which to stream
      * @return A stream of lists of grouped runs
      */
-    public static <T> Stream<List<T>> groupRuns(Stream<? extends T> source, Comparator<? super T> comparator){
+    public static <T> Stream<List<T>> groupRuns(Stream<? extends T> source, Comparator<? super T> comparator) {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(comparator, "comparator must not be null");
         return StreamSupport.stream(new GroupRunsSpliterator<T>(source.spliterator(), comparator), false)

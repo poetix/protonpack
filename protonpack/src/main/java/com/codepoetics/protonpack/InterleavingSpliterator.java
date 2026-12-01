@@ -17,7 +17,7 @@ final class InterleavingSpliterator<T> implements Spliterator<T> {
         Supplier<@Nullable T[]> bufferedValues = () -> {
             @Nullable T[] values = (@Nullable T[]) new Object[spliterators.length];
 
-            for (int i=0; i<spliterators.length; i++) {
+            for (int i = 0; i < spliterators.length; i++) {
                 final int stableIndex = i;
                 spliterators[i].tryAdvance(t -> values[stableIndex] = t);
             }

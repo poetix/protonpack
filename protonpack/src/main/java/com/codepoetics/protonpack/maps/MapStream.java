@@ -1,6 +1,6 @@
 /*
- * Author: 		Alexis Cartier <alexcrt>
- * Date :  		24 déc. 2014
+ * Author:              Alexis Cartier <alexcrt>
+ * Date :               24 déc. 2014
 */
 
 package com.codepoetics.protonpack.maps;
@@ -11,7 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
-import java.util.function.*;
+import java.util.function.BiFunction;
+import java.util.function.BinaryOperator;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 

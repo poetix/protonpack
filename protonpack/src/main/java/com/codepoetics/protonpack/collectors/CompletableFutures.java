@@ -70,7 +70,6 @@ public final class CompletableFutures {
 
     private static final class SingleFutureReducer<T extends @Nullable Object, A extends @Nullable Object> implements FutureReducer<T, A> {
 
-
         private final AtomicLong futureCount = new AtomicLong();
         private long resultsReceived;
         private @Nullable CompletableFuture<A> output;

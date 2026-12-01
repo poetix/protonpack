@@ -15,23 +15,23 @@ import org.jspecify.annotations.Nullable;
 @SuppressWarnings("exports")
 public final class WindowingStateMachine<T extends @Nullable Object, R extends @Nullable Object> implements StateMachine<Window<T>, T, R> {
 
-  private final int size;
-  private final Function<? super Stream<T>, ? extends R> reducer;
+    private final int size;
+    private final Function<? super Stream<T>, ? extends R> reducer;
 
-  WindowingStateMachine(int size, Function<? super Stream<T>, ? extends R> reducer) {
-    this.size = size;
-    this.reducer = reducer;
-  }
+    WindowingStateMachine(int size, Function<? super Stream<T>, ? extends R> reducer) {
+        this.size = size;
+        this.reducer = reducer;
+    }
 
-  @Override
-  public Transition<Window<T>, R> apply(Window<T> window, T item) {
-    Objects.requireNonNull(window, "window must not be null");
-    Window<T> newWindow = window.add(item);
-    return Transition.to(newWindow, newWindow.reduce(reducer));
-  }
+    @Override
+    public Transition<Window<T>, R> apply(Window<T> window, T item) {
+        Objects.requireNonNull(window, "window must not be null");
+        Window<T> newWindow = window.add(item);
+        return Transition.to(newWindow, newWindow.reduce(reducer));
+    }
 
-  @Override
-  public Window<T> getInitialState() {
-    return Window.initialise(size);
-  }
+    @Override
+    public Window<T> getInitialState() {
+        return Window.initialise(size);
+    }
 }

@@ -25,7 +25,7 @@ public class AggregateTest {
                 asList("b1", "b2"),
             Collections.singletonList("c1")));
     }
-    
+
     @Test public void
     aggregate_on_size1() {
         Stream<String> stream = Stream.of("a1", "b1", "b2", "c1");
@@ -33,7 +33,7 @@ public class AggregateTest {
         assertThat(aggregated.collect(toList()), contains(
             Collections.singletonList("a1"), Collections.singletonList("b1"), Collections.singletonList("b2"), Collections.singletonList("c1")));
     }
-    
+
     @Test public void
     aggregate_on_size2() {
         Stream<String> stream = Stream.of("a1", "b1", "b2", "c1");
@@ -41,7 +41,7 @@ public class AggregateTest {
         assertThat(aggregated.collect(toList()), contains(
                 asList("a1", "b1"), asList("b2", "c1")));
     }
-    
+
     @Test public void
     aggregate_on_size3() {
         Stream<String> stream = Stream.of("a1", "b1", "b2", "c1");
