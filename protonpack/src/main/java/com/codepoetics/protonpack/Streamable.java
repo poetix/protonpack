@@ -112,6 +112,9 @@ public interface Streamable<T extends @Nullable Object> extends Supplier<Stream<
 
     /**
      * Concatenate this streamable with another streamable.
+     * <p>Each call nests one {@link Stream#concat(Stream, Stream)} inside another, so a streamable built by many
+     * thousands of chained {@code concat} calls can overflow the stack when it is streamed. To concatenate many
+     * streamables, use {@link #ofAll(Streamable[])}.
      * @param streamable The streamable to concatenate.
      * @return A concatenated streamable, which streams over the concatenation of the streams produces by its source streamables.
      */

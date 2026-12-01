@@ -99,6 +99,8 @@ The JDK methods keep a parallel stream parallel.
 * `Seq.of(Stream)` and `Streamable.toSeq()` consume the stream sequentially, so a parallel stream gives the same
   sequence as a sequential one (the reverse of the encounter order). Before, a parallel stream gave the items in an
   order that depended on how the stream was split.
+* `Seq.equals` and `Seq.hashCode` walk the sequence in a loop. Before, they recursed once per item, and a sequence
+  of a few thousand items could fail with `StackOverflowError`.
 * Spliterator characteristics are corrected. `windowed`, `aggregate` and `groupRuns` report `ORDERED` when the source
   is ordered and never `SORTED`; zipped streams are `SIZED` when all their sources are; `interleave` and `merge` no
   longer report wrong characteristics.
@@ -124,3 +126,4 @@ coordinates as 2.0: `com.codepoetics:protonpack:1.17`. It is the 1.16 code plus:
 * The `aggregate` `tryAdvance` fix.
 * The `NonUniqueValueException` message typo fix.
 * The `Seq.of(Stream)` fix for parallel streams.
+* The `Seq.equals` and `Seq.hashCode` stack overflow fix.

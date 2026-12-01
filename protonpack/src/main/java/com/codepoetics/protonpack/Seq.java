@@ -124,6 +124,47 @@ public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> pe
         }
 
         /**
+         * Tests whether another object is a sequence holding equal items in the same order. Walks the two
+         * sequences in a loop, so the length of a sequence is not limited by the depth of the call stack.
+         * @param o The object to compare with.
+         * @return True if {@code o} is a non-empty sequence equal to this one.
+         */
+        @Override
+        public boolean equals(@Nullable Object o) {
+            if (!(o instanceof Cons<?> other)) {
+                return false;
+            }
+            Seq<?> left = this;
+            Seq<?> right = other;
+            while (left instanceof Cons<?> l && right instanceof Cons<?> r) {
+                if (l == r) {
+                    return true;
+                }
+                if (!Objects.equals(l.head, r.head)) {
+                    return false;
+                }
+                left = l.tail;
+                right = r.tail;
+            }
+            return left.isEmpty() && right.isEmpty();
+        }
+
+        /**
+         * A hash code computed from the items in order, in a loop.
+         * @return The hash code.
+         */
+        @Override
+        public int hashCode() {
+            int result = 0;
+            Seq<?> rest = this;
+            while (rest instanceof Cons<?> cons) {
+                result = 31 * result + Objects.hashCode(cons.head);
+                rest = cons.tail;
+            }
+            return result;
+        }
+
+        /**
          * Describes the sequence as its items, in order, in parentheses.
          * @return For example {@code (1,2,3)}.
          */
