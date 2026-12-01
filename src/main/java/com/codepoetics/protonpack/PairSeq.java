@@ -36,16 +36,28 @@ final class PairSeq<T extends @Nullable Object> implements Seq<T> {
 
     @Override
     public boolean equals(@Nullable Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        PairSeq<?> pairSeq = (PairSeq<?>) o;
-        return Objects.equals(head, pairSeq.head) &&
-                Objects.equals(tail, pairSeq.tail);
+        if (!(o instanceof PairSeq)) return false;
+        // A loop, not recursion on the tails, so that a long sequence cannot overflow the stack.
+        Seq<?> left = this;
+        Seq<?> right = (PairSeq<?>) o;
+        while (left instanceof PairSeq && right instanceof PairSeq) {
+            if (left == right) return true;
+            if (!Objects.equals(((PairSeq<?>) left).head, ((PairSeq<?>) right).head)) return false;
+            left = ((PairSeq<?>) left).tail;
+            right = ((PairSeq<?>) right).tail;
+        }
+        return left.equals(right);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(head, tail);
+        int result = 0;
+        Seq<?> rest = this;
+        while (rest instanceof PairSeq) {
+            result = 31 * result + Objects.hashCode(((PairSeq<?>) rest).head);
+            rest = ((PairSeq<?>) rest).tail;
+        }
+        return 31 * result + rest.hashCode();
     }
 
     @Override

@@ -19,6 +19,8 @@
 * `Seq.of(Stream)` and `Streamable.toSeq()` now consume the stream sequentially, so a parallel stream gives the same
   sequence as a sequential one (the reverse of the encounter order). Before, a parallel stream gave the items in an
   order that depended on how the stream was split.
+* `Seq.equals` and `Seq.hashCode` now walk the sequence in a loop. Before, they recursed once per item, and a
+  sequence of a few thousand items could fail with `StackOverflowError`.
 * Added `ListSelector` and `StreamUtils.interleaveBy`.
 * Fixed: selectors written as lambdas for a concrete element type failed with `ClassCastException` in `interleave`
   (#43). `interleaveBy` is the fix, and `interleave` is unchanged.
