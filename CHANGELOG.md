@@ -96,6 +96,9 @@ The JDK methods keep a parallel stream parallel.
   `ClassCastException` in `StreamUtils.interleave`, because the selector is given an `Object[]`
   ([#43](https://github.com/poetix/protonpack/issues/43)). Use `StreamUtils.interleaveBy`, whose selector is given a
   list. `interleave` is unchanged, and still works with the selectors made by `Selectors`.
+* `Seq.of(Stream)` and `Streamable.toSeq()` consume the stream sequentially, so a parallel stream gives the same
+  sequence as a sequential one (the reverse of the encounter order). Before, a parallel stream gave the items in an
+  order that depended on how the stream was split.
 * Spliterator characteristics are corrected. `windowed`, `aggregate` and `groupRuns` report `ORDERED` when the source
   is ordered and never `SORTED`; zipped streams are `SIZED` when all their sources are; `interleave` and `merge` no
   longer report wrong characteristics.
@@ -120,3 +123,4 @@ coordinates as 2.0: `com.codepoetics:protonpack:1.17`. It is the 1.16 code plus:
 * The spliterator characteristics fixes.
 * The `aggregate` `tryAdvance` fix.
 * The `NonUniqueValueException` message typo fix.
+* The `Seq.of(Stream)` fix for parallel streams.

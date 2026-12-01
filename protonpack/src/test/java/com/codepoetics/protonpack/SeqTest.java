@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -77,6 +78,16 @@ public class SeqTest {
     @Test
     public void ofStreamReversesEncounterOrder() {
         assertThat(Seq.of(Stream.of(1, 2, 3)).toList(), equalTo(List.of(3, 2, 1)));
+    }
+
+    @Test
+    public void ofParallelStreamGivesTheSameResultAsOfSequentialStream() {
+        List<Integer> items = IntStream.range(0, 10_000).boxed().toList();
+
+        List<Integer> reversed = Seq.of(items.stream()).toList();
+
+        assertThat(Seq.of(items.parallelStream()).toList(), equalTo(reversed));
+        assertThat(Streamable.of(() -> items.parallelStream()).toSeq().toList(), equalTo(reversed));
     }
 
     @Test

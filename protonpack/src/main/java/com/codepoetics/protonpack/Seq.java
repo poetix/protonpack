@@ -194,13 +194,15 @@ public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> pe
      * Creates a sequence from a stream by consing each item onto an initially empty sequence, so the resulting
      * sequence is in the <em>reverse</em> of the stream's encounter order: a stream of 1, 2, 3 gives {@code (3,2,1)}.
      * Use {@link #of(List)} or {@link #of(Collection)} for a sequence in the source's order.
+     *
+     * <p>The stream is consumed sequentially, even if it is parallel, so the result is the same either way.
      * @param stream The stream of values to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
      */
     static <T extends @Nullable Object> Seq<T> of(Stream<? extends T> stream) {
         Objects.requireNonNull(stream, "stream must not be null");
-        return stream.reduce(empty(), Seq::cons, Seq::append);
+        return stream.sequential().reduce(empty(), Seq::cons, Seq::append);
     }
 
     private static <T extends @Nullable Object> Seq<T> consFromEnd(ListIterator<? extends T> fromEnd) {

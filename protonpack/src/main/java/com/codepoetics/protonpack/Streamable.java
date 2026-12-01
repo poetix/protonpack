@@ -286,8 +286,8 @@ public interface Streamable<T extends @Nullable Object> extends Supplier<Stream<
     /**
      * Stream this streamable, and collect the stream into a Seq with {@link Seq#of(Stream)}, which conses each item
      * onto an initially empty sequence. The sequence is therefore in the <em>reverse</em> of the stream's encounter
-     * order: a streamable of 1, 2, 3 gives {@code (3,2,1)}. {@link Seq#toSeq()} overrides this to return the sequence
-     * itself, unreversed.
+     * order: a streamable of 1, 2, 3 gives {@code (3,2,1)}. The stream is consumed sequentially, even if it is
+     * parallel. {@link Seq#toSeq()} overrides this to return the sequence itself, unreversed.
      * @return The collected result.
      */
     default Seq<T> toSeq() {
