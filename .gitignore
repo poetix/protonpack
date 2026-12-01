@@ -20,3 +20,4 @@ target/
 # IntelliJ IDEA
 *.iml
 .idea/
+.vscode/
