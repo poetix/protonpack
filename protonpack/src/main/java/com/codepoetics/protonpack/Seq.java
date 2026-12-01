@@ -31,7 +31,7 @@ public sealed interface Seq<T> extends Streamable<T> permits EmptySeq, PairSeq {
     }
 
     /**
-     * Creates a sequence containing zero or more items.
+     * Creates a sequence containing zero or more items, in the order given.
      * @param items The items in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
@@ -42,7 +42,7 @@ public sealed interface Seq<T> extends Streamable<T> permits EmptySeq, PairSeq {
     }
 
     /**
-     * Creates a sequence from an ordered list
+     * Creates a sequence from an ordered list, keeping the list's order.
      * @param list The list of items to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
@@ -52,7 +52,8 @@ public sealed interface Seq<T> extends Streamable<T> permits EmptySeq, PairSeq {
     }
 
     /**
-     * Creates a sequence from a collection
+     * Creates a sequence from a collection. Note that the resulting sequence will be in the reverse of the collection's
+     * iteration order; use {@link #of(List)} to keep a list's order.
      * @param collection The collection of items to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
@@ -72,8 +73,8 @@ public sealed interface Seq<T> extends Streamable<T> permits EmptySeq, PairSeq {
     }
 
     /**
-     * Returns the stream in reverse order.
-     * @return The reversed stream.
+     * Returns this sequence in reverse order.
+     * @return The reversed sequence.
      */
     default Seq<T> reverse() {
         return of(stream());
@@ -82,12 +83,14 @@ public sealed interface Seq<T> extends Streamable<T> permits EmptySeq, PairSeq {
     /**
      * Get the first item in the sequence.
      * @return The first item in the sequence.
+     * @throws UnsupportedOperationException if the sequence is empty.
      */
     T head();
 
     /**
      * Get the remaining items in the sequence.
      * @return The remaining items in the sequence.
+     * @throws UnsupportedOperationException if the sequence is empty.
      */
     Seq<T> tail();
 
@@ -114,7 +117,7 @@ public sealed interface Seq<T> extends Streamable<T> permits EmptySeq, PairSeq {
     boolean isEmpty();
 
     /**
-     * Gets a stream of the items in the sequence.
+     * Gets a stream of the items in the sequence, in order.
      * @return A stream of the items in the sequence.
      */
     default Stream<T> get() {

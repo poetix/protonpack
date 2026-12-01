@@ -6,6 +6,13 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+/**
+ * A state machine assembled from functions, as created by
+ * {@link StateMachine#create(java.util.function.Supplier, java.util.function.BiFunction, java.util.function.Predicate, java.util.function.Function)}.
+ * @param <S> The type of the machine's states.
+ * @param <I> The type of the inputs.
+ * @param <O> The type of the outputs.
+ */
 public final class ComposedStateMachine<S, I, O> implements StateMachine<S, I, O> {
 
   private final Supplier<S> initialStateSupplier;

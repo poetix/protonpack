@@ -17,7 +17,10 @@ import java.util.stream.Stream;
 import static java.util.stream.Collectors.*;
 
 /**
- * A stream of {@code Map.Entry<K, V>}. 
+ * A stream of {@code Map.Entry<K, V>}, with operations for working on keys and values separately.
+ * Operations that return a stream of entries return a {@code MapStream}.
+ * @param <K> The type of the keys.
+ * @param <V> The type of the values.
  */
 public interface MapStream<K, V> extends Stream<Entry<K, V>> {
 
@@ -31,10 +34,10 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     public static <K, V> MapStream<K, V> of(Map<K, V> map) {
         return new DefaultMapStream<>(map.entrySet().stream());
     }
-    
+
     /**
-     * Construct a {@code MapStream<K, V>} from the map
-     * @param maps - the map to build the stream from
+     * Construct a {@code MapStream<K, V>} from the entries of several maps, one map after another
+     * @param maps - the maps to build the stream from
      * @param <K> - the type of the map keys
      * @param <V> - the type of the map values
      * @return a new {@code MapStream<K, V>}
@@ -43,7 +46,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     public static <K, V> MapStream<K, V> ofMaps(Map<K, V>... maps) {
         return new DefaultMapStream<>(Stream.of(maps).flatMap(m -> m.entrySet().stream()));
     }
-    
+
     /**
      * Construct a {@code MapStream<K, V>} from a single key-value pair
      * @param key - the key
@@ -54,10 +57,10 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
      */
     public static <K, V> MapStream<K, V> of(K key, V value) {
         return new DefaultMapStream<>(Stream.of(new SimpleImmutableEntry<>(key, value)));
-    }  
-    
+    }
+
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -69,10 +72,10 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     public static <K, V> MapStream<K, V> of(K key, V value, K key1, V value1) {
         return new DefaultMapStream<>(Stream.of(new SimpleImmutableEntry<>(key, value),
                                                 new SimpleImmutableEntry<>(key1, value1)));
-    }  
-    
+    }
+
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -87,10 +90,10 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
         return new DefaultMapStream<>(Stream.of(new SimpleImmutableEntry<>(key, value),
                                                 new SimpleImmutableEntry<>(key1, value1),
                                                 new SimpleImmutableEntry<>(key2, value2)));
-    }    
-    
+    }
+
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -108,10 +111,10 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
                                                 new SimpleImmutableEntry<>(key1, value1),
                                                 new SimpleImmutableEntry<>(key2, value2),
                                                 new SimpleImmutableEntry<>(key3, value3)));
-    }   
-    
+    }
+
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -132,8 +135,8 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
                                                 new SimpleImmutableEntry<>(key2, value2),
                                                 new SimpleImmutableEntry<>(key3, value3),
                                                 new SimpleImmutableEntry<>(key4, value4)));
-    }   
-    
+    }
+
     /**
      * Applies the mapping for each key in the map. If your mapping function is not injective,
      * make sure you call {@code mergeKeys} or that you provide a merge function when calling
@@ -145,7 +148,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     default <K1> MapStream<K1, V> mapKeys(Function<? super K, ? extends K1> mapper) {
         return new DefaultMapStream<>(map(e -> new SimpleImmutableEntry<>(mapper.apply(e.getKey()), e.getValue())));
     }
-    
+
     /**
      * Applies the mapping for each value in the map.
      * @param mapper - the value mapping to be applied
@@ -155,7 +158,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     default <V1> MapStream<K, V1> mapValues(Function<? super V, ? extends V1> mapper) {
         return new DefaultMapStream<>(map(e -> new SimpleImmutableEntry<>(e.getKey(), mapper.apply(e.getValue()))));
     }
-    
+
     /**
      * Applies the mapping for each key and value in the map. If your mapping function is not
      * injective for the keys, make sure you call {@code mergeKeys} or that you provide a merge
@@ -169,7 +172,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     default <K1, V1> MapStream<K1, V1> mapEntries(Function<? super K, ? extends K1> keyMapper, Function<? super V, ? extends V1> valueMapper) {
         return new DefaultMapStream<>(map(e -> new SimpleImmutableEntry<>(keyMapper.apply(e.getKey()), valueMapper.apply(e.getValue()))));
     }
-    
+
     /**
      * Applies the mapping for each (key, value) pair in the map.
      * @param mapper the mapping function to be applied
@@ -204,26 +207,29 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Merge keys of the Stream into a new Stream 
+     * Gathers the values for each key into a list, giving a stream with one entry per distinct key, in no particular
+     * order. This is a terminal operation on this stream.
      * @return a new MapStream
      */
     default MapStream<K, List<V>> mergeKeys() {
         return of(collect(groupingBy(Entry::getKey, mapping(Entry::getValue, Collectors.toList()))));
     }
-    
+
     /**
-     * Merge keys of the Stream into a new Stream with the merge function provided
+     * Combines the values for each key with the merge function, giving a stream with one entry per distinct key, in no
+     * particular order. This is a terminal operation on this stream.
      * @param mergeFunction The merge function to use
      * @return a new MapStream
      */
     default MapStream<K, V> mergeKeys(BinaryOperator<V> mergeFunction) {
         return of(collect(mergeFunction));
     }
-    
+
     /**
      * Return a Map from the stream. If you have similar keys in the stream,
      * don't forget to call {@code mergeKeys()} or {@code collect (BinaryOperator<V> mergeFunction)}
      * @return a map
+     * @throws IllegalStateException if a key appears more than once
      */
     default Map<K, V> collect() {
         return collect(toMap(Entry::getKey, Entry::getValue));
@@ -246,37 +252,37 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     default MapStream<V, K> inverseMapping() {
         return new DefaultMapStream<>(map(e -> new SimpleImmutableEntry<>(e.getValue(), e.getKey())));
     }
-    
+
     @Override
     MapStream<K, V> limit(long n);
-    
+
     @Override
     MapStream<K, V> skip(long n);
-    
+
     @Override
     MapStream<K, V> sorted();
-    
+
     @Override
     MapStream<K, V> sorted(Comparator<? super Entry<K, V>> comparator);
-    
+
     @Override
     MapStream<K, V> peek(Consumer<? super Entry<K, V>> action);
-    
+
     @Override
     MapStream<K, V> onClose(Runnable closeHandler);
-    
+
     @Override
     MapStream<K, V> filter(Predicate<? super Entry<K, V>> predicate);
-    
+
     @Override
     MapStream<K, V> parallel();
-    
+
     @Override
     MapStream<K, V> sequential();
-    
+
     @Override
     MapStream<K, V> unordered();
-    
+
     @Override
     MapStream<K, V> distinct();
 }

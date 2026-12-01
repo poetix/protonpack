@@ -10,6 +10,11 @@ public class NonUniqueValueException extends RuntimeException {
     private final transient Object firstInstance;
     private final transient Object secondInstance;
 
+    /**
+     * Creates an exception reporting the first two items found.
+     * @param firstInstance The first item found.
+     * @param secondInstance The second item found.
+     */
     public NonUniqueValueException(Object firstInstance, Object secondInstance) {
         this.firstInstance = firstInstance;
         this.secondInstance = secondInstance;

@@ -89,12 +89,25 @@ public interface StateMachine<S, I, O> {
     return Stream.empty();
   }
 
+  /**
+   * Gets the state the machine starts in.
+   * @return The initial state.
+   */
   S getInitialState();
 
+  /**
+   * Creates a runner that feeds inputs to this machine one at a time, starting from the initial state.
+   * @return The runner.
+   */
   default StateMachineRunner<S, I, O> runner() {
     return runnerWith(getInitialState());
   }
 
+  /**
+   * Creates a runner that feeds inputs to this machine one at a time, starting from the given state.
+   * @param initialState The state to start from.
+   * @return The runner.
+   */
   default StateMachineRunner<S, I, O> runnerWith(S initialState) {
     return StateMachineRunner.create(initialState, this);
   }

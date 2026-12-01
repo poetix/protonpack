@@ -5,8 +5,26 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Feeds inputs to a state machine one at a time, outside a stream, and keeps track of its state.
+ * <p>
+ * Unlike {@link Statefully}, a runner does not stop at terminal states: it applies every input it is given until
+ * {@link #finish()} is called, after which it ignores further inputs.
+ * @param <S> The type of the machine's states.
+ * @param <I> The type of the inputs.
+ * @param <O> The type of the outputs.
+ */
 public final class StateMachineRunner<S, I, O> {
 
+  /**
+   * Creates a runner for the given machine, starting from the given state.
+   * @param initialState The state to start from.
+   * @param stateMachine The machine to run.
+   * @param <S> The type of the machine's states.
+   * @param <I> The type of the inputs.
+   * @param <O> The type of the outputs.
+   * @return The runner.
+   */
   public static <S, I, O> StateMachineRunner<S, I, O> create(S initialState, StateMachine<S, I, O> stateMachine) {
     return new StateMachineRunner<>(initialState, stateMachine);
   }
@@ -20,39 +38,81 @@ public final class StateMachineRunner<S, I, O> {
     this.stateMachine = stateMachine;
   }
 
+  /**
+   * Applies one input.
+   * @param input The input.
+   * @return The outputs of the transitions, in order; empty if the runner has finished.
+   */
   public List<O> accept(I input) {
     return _accept(input).collect(Collectors.toList());
   }
 
+  /**
+   * Applies the inputs in order.
+   * @param first The first input.
+   * @param remaining The other inputs.
+   * @return The outputs of the transitions, in order; empty if the runner has finished.
+   */
   @SafeVarargs
   public final List<O> accept(I first, I...remaining) {
     return accept(Stream.concat(Stream.of(first), Stream.of(remaining)));
   }
 
+  /**
+   * Applies the inputs in iteration order.
+   * @param inputs The inputs.
+   * @return The outputs of the transitions, in order; empty if the runner has finished.
+   */
   public List<O> accept(Collection<I> inputs) {
     return accept(inputs.stream());
   }
 
+  /**
+   * Applies the inputs in stream order.
+   * @param inputs The inputs.
+   * @return The outputs of the transitions, in order; empty if the runner has finished.
+   */
   public List<O> accept(Stream<I> inputs) {
     return inputs.flatMap(this::_accept).collect(Collectors.toList());
   }
 
 
+  /**
+   * Applies one input, then finishes, as {@link #finish()} does.
+   * @param input The input.
+   * @return The outputs of the transitions, followed by the machine's final outputs.
+   */
   public List<O> acceptAndFinish(I input) {
     List<O> results = accept(input);
     _finish().forEach(results::add);
     return results;
   }
 
+  /**
+   * Applies the inputs in order, then finishes, as {@link #finish()} does.
+   * @param first The first input.
+   * @param remaining The other inputs.
+   * @return The outputs of the transitions, followed by the machine's final outputs.
+   */
   @SafeVarargs
   public final List<O> acceptAndFinish(I first, I...remaining) {
     return acceptAndFinish(Stream.concat(Stream.of(first), Stream.of(remaining)));
   }
 
+  /**
+   * Applies the inputs in iteration order, then finishes, as {@link #finish()} does.
+   * @param inputs The inputs.
+   * @return The outputs of the transitions, followed by the machine's final outputs.
+   */
   public List<O> acceptAndFinish(Collection<I> inputs) {
     return acceptAndFinish(inputs.stream());
   }
 
+  /**
+   * Applies the inputs in stream order, then finishes, as {@link #finish()} does.
+   * @param inputs The inputs.
+   * @return The outputs of the transitions, followed by the machine's final outputs.
+   */
   public List<O> acceptAndFinish(Stream<I> inputs) {
     List<O> results = accept(inputs);
     _finish().forEach(results::add);
@@ -69,6 +129,11 @@ public final class StateMachineRunner<S, I, O> {
     return transition.getOutputs();
   }
 
+  /**
+   * Finishes the run: the runner will ignore any further inputs.
+   * @return The machine's final outputs for the current state (even if it is terminal), or an empty list if the runner
+   *         had already finished.
+   */
   public List<O> finish() {
     return _finish().collect(Collectors.toList());
   }
@@ -82,6 +147,10 @@ public final class StateMachineRunner<S, I, O> {
     return stateMachine.finish(state);
   }
 
+  /**
+   * Gets the machine's current state.
+   * @return The current state.
+   */
   public S getState() {
     return state;
   }

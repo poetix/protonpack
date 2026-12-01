@@ -52,13 +52,15 @@ public class Indexed<T> {
     }
 
     /**
-     * @return The indexed value.
+     * Gets the index of the value.
+     * @return The index of the value.
      */
     public long getIndex() {
         return index;
     }
 
     /**
+     * Gets the value.
      * @return The value indexed.
      */
     public T getValue() {

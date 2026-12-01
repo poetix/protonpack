@@ -53,7 +53,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
     }
 
     /**
-     * Create a streamable that produces streams over an iterable of items.
+     * Create a streamable that produces streams over an iterable of items. A null iterable gives empty streams.
      * @param iterable The items that the streamable's streams will stream.
      * @param <T> The type of the values in the iterable.
      * @return The streamable.
@@ -69,7 +69,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @return The streamable.
      */
     static <T> Streamable<T> of(Optional<T> optional) {
-        return () -> StreamUtils.stream(optional);
+        return optional::stream;
     }
 
     /**
@@ -223,6 +223,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param indexFunction The function to use to extract keys from the streamed values.
      * @param <K> The type of the keys.
      * @return The collected result.
+     * @throws IllegalStateException if two values have the same key.
      */
     default <K> Map<K, T> toMap(Function<? super T, ? extends K> indexFunction) {
         return collect(Collectors.toMap(indexFunction, Function.identity()));
@@ -235,6 +236,7 @@ public interface Streamable<T> extends Supplier<Stream<T>> {
      * @param <K> The type of the keys.
      * @param <V> The type of the values.
      * @return The collected result.
+     * @throws IllegalStateException if two values have the same key.
      */
     default <K, V> Map<K, V> toMap(Function<? super T, ? extends K> keyFunction, Function<? super T, ? extends V> valueFunction) {
         return collect(Collectors.toMap(keyFunction, valueFunction));

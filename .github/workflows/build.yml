@@ -32,3 +32,7 @@ jobs:
 
       - name: Build and test (protonpack-jdk8 tests run on Java 8)
         run: mvn -B -ntp verify -Dprotonpack-jdk8.test.jvm="$JAVA_HOME_8_X64/bin/java"
+
+      - name: Check javadoc (every public element documented, no doclint warnings)
+        if: matrix.java == 25
+        run: mvn -B -ntp -DskipTests install javadoc:javadoc

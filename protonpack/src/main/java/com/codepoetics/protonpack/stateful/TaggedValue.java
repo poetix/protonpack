@@ -22,7 +22,7 @@ public record TaggedValue<S, T>(S tag, T value) {
   }
 
   /**
-   * Bean-style accessor, kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the tag. Same as {@link #tag()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
    * @return The tag.
    */
   public S getTag() {
@@ -30,7 +30,7 @@ public record TaggedValue<S, T>(S tag, T value) {
   }
 
   /**
-   * Bean-style accessor, kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the tagged value. Same as {@link #value()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
    * @return The tagged value.
    */
   public T getValue() {

@@ -3,6 +3,11 @@ package com.codepoetics.protonpack.stateful;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+/**
+ * Applies a reducer to sliding windows over its inputs. See {@link StateMachines#windowingStateMachine(int, Function)}.
+ * @param <T> The type of the inputs.
+ * @param <R> The type of the reducer's result.
+ */
 public final class WindowingStateMachine<T, R> implements StateMachine<Window<T>, T, R> {
 
   private final int size;

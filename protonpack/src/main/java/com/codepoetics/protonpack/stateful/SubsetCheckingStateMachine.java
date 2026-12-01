@@ -3,6 +3,11 @@ package com.codepoetics.protonpack.stateful;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Outputs every input unchanged and reaches a terminal state once every item of a subset has been seen. Its state is
+ * the set of items not yet seen. See {@link StateMachines#checkingSubset(java.util.Set)}.
+ * @param <T> The type of the items.
+ */
 public final class SubsetCheckingStateMachine<T> implements StateMachine<Set<T>, T, T> {
   private final Set<T> subset;
 

@@ -43,7 +43,7 @@ public final class Transition<S, O> {
   }
 
   /**
-   *
+   * Gets the state to transition to.
    * @return The new state to transition to.
    */
   public S getNewState() {
@@ -51,7 +51,7 @@ public final class Transition<S, O> {
   }
 
   /**
-   *
+   * Gets the outputs from the transition.
    * @return The outputs from the transition.
    */
   public Stream<O> getOutputs() {

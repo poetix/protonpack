@@ -17,7 +17,10 @@ import java.util.stream.Stream;
 import static java.util.stream.Collectors.*;
 
 /**
- * A stream of {@code Map.Entry<K, V>}.
+ * A stream of {@code Map.Entry<K, V>}, with operations for working on keys and values separately.
+ * Operations that return a stream of entries return a {@code MapStream}.
+ * @param <K> The type of the keys.
+ * @param <V> The type of the values.
  */
 public interface MapStream<K, V> extends Stream<Entry<K, V>> {
 
@@ -33,8 +36,8 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Construct a {@code MapStream<K, V>} from the map
-     * @param maps - the map to build the stream from
+     * Construct a {@code MapStream<K, V>} from the entries of several maps, one map after another
+     * @param maps - the maps to build the stream from
      * @param <K> - the type of the map keys
      * @param <V> - the type of the map values
      * @return a new {@code MapStream<K, V>}
@@ -57,7 +60,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -72,7 +75,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -90,7 +93,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -111,7 +114,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Construct a {@code MapStream<K, V>} from a multiple key-value pairs
+     * Construct a {@code MapStream<K, V>} from multiple key-value pairs
      * @param key - key
      * @param value - value
      * @param key1 - key1
@@ -204,7 +207,8 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Merge keys of the Stream into a new Stream
+     * Gathers the values for each key into a list, giving a stream with one entry per distinct key, in no particular
+     * order. This is a terminal operation on this stream.
      * @return a new MapStream
      */
     default MapStream<K, List<V>> mergeKeys() {
@@ -212,7 +216,8 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
     }
 
     /**
-     * Merge keys of the Stream into a new Stream with the merge function provided
+     * Combines the values for each key with the merge function, giving a stream with one entry per distinct key, in no
+     * particular order. This is a terminal operation on this stream.
      * @param mergeFunction The merge function to use
      * @return a new MapStream
      */
@@ -224,6 +229,7 @@ public interface MapStream<K, V> extends Stream<Entry<K, V>> {
      * Return a Map from the stream. If you have similar keys in the stream,
      * don't forget to call {@code mergeKeys()} or {@code collect (BinaryOperator<V> mergeFunction)}
      * @return a map
+     * @throws IllegalStateException if a key appears more than once
      */
     default Map<K, V> collect() {
         return collect(toMap(Entry::getKey, Entry::getValue));

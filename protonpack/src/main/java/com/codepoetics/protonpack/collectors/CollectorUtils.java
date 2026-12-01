@@ -79,7 +79,7 @@ public final class CollectorUtils {
     /**
      * A collector that returns the single member of a stream (if present), or throws a
      * {@link com.codepoetics.protonpack.collectors.NonUniqueValueException} if more
-     * than one item is found.
+     * than one item is found. Null items are ignored.
      * @param <T> The type of the items in the stream.
      * @return The collector.
      */
@@ -95,7 +95,7 @@ public final class CollectorUtils {
     /**
      * A collector that returns the single member of a stream (or null if not present), or throws a
      * {@link com.codepoetics.protonpack.collectors.NonUniqueValueException} if more
-     * than one item is found.
+     * than one item is found. Null items are ignored.
      * @param <T> The type of the items in the stream.
      * @return The collector.
      */

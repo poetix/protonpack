@@ -2,8 +2,21 @@ package com.codepoetics.protonpack.stateful;
 
 import java.util.Objects;
 
+/**
+ * A value tagged with the state a {@link TaggingStateMachine} was in after receiving it.
+ * @param <S> The type of the tag.
+ * @param <T> The type of the value.
+ */
 public final class TaggedValue<S, T> {
 
+  /**
+   * Tag a value.
+   * @param tag The tag.
+   * @param value The value to tag.
+   * @param <S> The type of the tag.
+   * @param <T> The type of the value.
+   * @return The tagged value.
+   */
   public static <S, T> TaggedValue<S, T> of(S tag, T value) {
     return new TaggedValue<>(tag, value);
   }
@@ -16,10 +29,18 @@ public final class TaggedValue<S, T> {
     this.value = value;
   }
 
+  /**
+   * Gets the tag.
+   * @return The tag.
+   */
   public S getTag() {
     return tag;
   }
 
+  /**
+   * Gets the tagged value.
+   * @return The tagged value.
+   */
   public T getValue() {
     return value;
   }

@@ -126,14 +126,16 @@ public final class StreamUtils {
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
      * @return A condition-bounded stream.
+     * @deprecated Use {@link Stream#takeWhile(Predicate)}: {@code source.takeWhile(condition)}.
      */
+    @Deprecated(since = "2.0")
     public static <T> Stream<T> takeWhile(Stream<T> source, Predicate<T> condition) {
         return source.takeWhile(condition);
     }
 
     /**
-     * Construct a stream which takes values from the source stream until but including the first value that is
-     * encountered which does not meet the condition.
+     * Construct a stream which takes values from the source stream for as long as they meet the supplied condition,
+     * then also takes the first value which does not meet it, and stops.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
@@ -157,8 +159,8 @@ public final class StreamUtils {
     }
 
     /**
-     * Construct a stream which takes values from the source stream until but including the first value that is
-     * encountered which meets the supplied condition.
+     * Construct a stream which takes values from the source stream until one of them meets the supplied condition,
+     * then also takes that value, and stops.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
@@ -175,14 +177,16 @@ public final class StreamUtils {
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
      * @return An element-skipping stream.
+     * @deprecated Use {@link Stream#dropWhile(Predicate)}: {@code source.dropWhile(condition)}.
      */
+    @Deprecated(since = "2.0")
     public static <T> Stream<T> skipWhile(Stream<T> source, Predicate<T> condition) {
         return source.dropWhile(condition);
     }
 
     /**
-     * Construct a stream which skips values from the source stream up until but including the first value is found that
-     * does not meet the given condition.
+     * Construct a stream which skips values from the source stream for as long as they meet the supplied condition,
+     * also skips the first value which does not meet it, then streams every remaining value.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
@@ -206,8 +210,8 @@ public final class StreamUtils {
     }
 
     /**
-     * Construct a stream which skips values from the source stream up until but including the first value is found that
-     * satisfies the given condition.
+     * Construct a stream which skips values from the source stream until one of them meets the supplied condition,
+     * also skips that value, then streams every remaining value.
      * @param source The source stream.
      * @param condition The condition to apply to elements of the source stream.
      * @param <T> The type over which the stream streams.
@@ -233,13 +237,14 @@ public final class StreamUtils {
     }
 
     /**
-     * Constructs a stream that is a windowed view of the source stream of the size window size
-     * with a default overlap of one item
+     * Constructs a stream of sliding windows over the source stream: lists of {@code windowSize} consecutive items,
+     * each window starting one item after the one before. Items at the end of the stream that cannot fill a window
+     * are dropped, so a stream shorter than the window size gives no windows.
      *
      * @param source The source stream
-     * @param windowSize The window size
+     * @param windowSize The window size; must be positive
      * @param <T> The type over which to stream
-     * @return A stream of lists representing the window
+     * @return A stream of lists representing the windows
      */
     public static <T> Stream<List<T>> windowed(Stream<T> source, int windowSize){
         return windowed(source, windowSize, 1);
@@ -254,13 +259,12 @@ public final class StreamUtils {
      * A skip of size 2 for a window of size 3 would look like
      * ([1, 2, 3], [3, 4, 5], ...)
      *
-     * If the stream finishes, the last window is guaranteed to be of the desired size (possible data loss).
-     *
-     * A stream [1, 2, 3] with a size 2 and skip 2 will result in ([1,2])
+     * Every window has exactly {@code windowSize} items: items at the end of the stream that cannot fill a window
+     * are dropped. For example, a stream [1, 2, 3] with a size 2 and skip 2 will result in ([1, 2]).
      *
      * @param source The input stream
-     * @param windowSize The window size
-     * @param skip The skip amount between windows
+     * @param windowSize The window size; must be positive
+     * @param skip The skip amount between windows; must be positive
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
      */
@@ -277,13 +281,14 @@ public final class StreamUtils {
      * A skip of size 2 for a window of size 3 would look like
      * ([1, 2, 3], [3, 4, 5], ...)
      *
-     * If the stream finishes, the last windows may have a window size lesser than the desired size. This is allowed
-     * via the allowLesserSize parameter.
+     * If {@code allowLesserSize} is true, windows carry on past the end of the stream, shrinking until no items are
+     * left: [1, 2, 3] with a size 2 and skip 1 gives ([1, 2], [2, 3], [3]). Otherwise items at the end of the stream
+     * that cannot fill a window are dropped.
      *
      * @param source The input stream
-     * @param windowSize The window size
-     * @param skip The skip amount between windows
-     * @param allowLesserSize Allow end of stream windows to have a lower size for completion
+     * @param windowSize The window size; must be positive
+     * @param skip The skip amount between windows; must be positive
+     * @param allowLesserSize Whether windows at the end of the stream may hold fewer than {@code windowSize} items
      * @param <T> The type over which to stream
      * @return A stream of lists representing the windows
      */
@@ -293,9 +298,8 @@ public final class StreamUtils {
     }
 
     /**
-     * Constructs a stream that represents grouped run using the default comparator. This means
-     * that similar elements will get grouped into a list. I.e. given a list of [1,1,2,3,4,4]
-     * you will get a stream of ([1,1], [2], [3], [4, 4])
+     * Constructs a stream of runs of equal consecutive elements, compared by their natural ordering. Given a stream
+     * of [1, 1, 2, 3, 4, 4] you will get a stream of ([1, 1], [2], [3], [4, 4]).
      *
      * @param source The input stream
      * @param <T> The type over which to stream
@@ -306,12 +310,11 @@ public final class StreamUtils {
     }
 
     /**
-     * Constructs a stream that represents grouped run using the custom comparator. This means
-     * that similar elements will get grouped into a list. I.e. given a list of [1,1,2,3,4,4]
-     * you will get a stream of ([1,1], [2], [3], [4, 4])
+     * Constructs a stream of runs of consecutive elements that the comparator finds equal. With natural ordering, a
+     * stream of [1, 1, 2, 3, 4, 4] gives a stream of ([1, 1], [2], [3], [4, 4]).
      *
      * @param source The input stream
-     * @param comparator The comparator to determine if neighbor elements are the same
+     * @param comparator The comparator used to decide whether neighbouring elements belong to the same run
      * @param <T> The type over which to stream
      * @return A stream of lists of grouped runs
      */
@@ -367,6 +370,9 @@ public final class StreamUtils {
      * but for an arbitrary number of streams and using a merger to merge the values from multiple streams
      * into an accumulator.
      *
+     * Each step takes the next value from every stream that still has one and merges them, in stream order, into a
+     * new accumulator. The merged stream ends when every source stream has run out.
+     *
      * @param unitSupplier Supplies the initial "zero" or "unit" value for the accumulator.
      * @param merger Merges each item from the collection of values taken from the source streams into the accumulator value.
      * @param streams The streams to merge.
@@ -385,6 +391,9 @@ public final class StreamUtils {
      * Construct a stream which merges together values from the supplied streams into lists of values, somewhat in the manner of the
      * stream constructed by {@link com.codepoetics.protonpack.StreamUtils#zip(java.util.stream.Stream, java.util.stream.Stream, java.util.function.BiFunction)},
      * but for an arbitrary number of streams.
+     *
+     * Each list holds the next value from every stream that still has one, in stream order. The merged stream ends
+     * when every source stream has run out.
      *
      * @param streams The streams to merge.
      * @param <T> The type over which the merged streams stream.
@@ -411,12 +420,13 @@ public final class StreamUtils {
     }
 
     /**
-     * Aggregates items from source stream into list of items while supplied predicate is true when evaluated on previous and current item.
-     * Can by seen as streaming alternative to Collectors.groupingBy when source stream is sorted by key.
-     * @param source - source stream
-     * @param predicate - predicate specifying boundary between groups of items
+     * Aggregates consecutive items from the source stream into lists. Each item joins the current list if the
+     * predicate, applied to the item before it and the item itself, is true; otherwise it starts a new list.
+     * Can be seen as a streaming alternative to Collectors.groupingBy when the source stream is sorted by key.
+     * @param source The source stream.
+     * @param predicate Tests whether an item (second argument) belongs in the same list as the item before it (first argument).
      * @param <T> The type over which the stream streams.
-     * @return Stream of List&lt;T&gt; aggregated according to predicate
+     * @return A stream of lists of consecutive items.
      */
     public static <T> Stream<List<T>> aggregate(Stream<T> source, BiPredicate<T, T> predicate) {
         return StreamSupport.stream(new AggregatingSpliterator<>(source.spliterator(),
@@ -425,11 +435,12 @@ public final class StreamUtils {
     }
 
     /**
-     * Aggregates items from source stream into list of items with fixed size
-     * @param source - source stream
-     * @param size - size of the aggregated list
+     * Aggregates items from the source stream into lists of a fixed size. The last list may be shorter.
+     * @param source The source stream.
+     * @param size The number of items in each list.
      * @param <T> The type over which the stream streams.
-     * @return Stream of List&lt;T&gt; with all list of size @size with possible exception of last List&lt;T&gt;
+     * @return A stream of lists of {@code size} items, except that the last may be shorter.
+     * @throws IllegalArgumentException if size is not positive.
      */
     public static <T> Stream<List<T>> aggregate(Stream<T> source, int size) {
         if (size <= 0) {
@@ -440,12 +451,14 @@ public final class StreamUtils {
     }
 
     /**
-     * Aggregates items from source stream. Similar to @aggregate, but uses different predicate, evaluated on all items aggregated so far
-     * and next item from source stream.
-     * @param source - source stream
-     * @param predicate - predicate specifying boundary between groups of items
+     * Aggregates consecutive items from the source stream into lists. Like
+     * {@link #aggregate(Stream, BiPredicate)}, but the predicate sees the whole list so far rather than only its last
+     * item: each item joins the current list if the predicate, applied to that list and the item, is true; otherwise
+     * it starts a new list.
+     * @param source The source stream.
+     * @param predicate Tests whether an item (second argument) belongs in the list built so far (first argument).
      * @param <T> The type over which the stream streams.
-     * @return Stream of List&lt;T&gt; aggregated according to predicate
+     * @return A stream of lists of consecutive items.
      */
     public static <T> Stream<List<T>> aggregateOnListCondition(Stream<T> source, BiPredicate<List<T>, T> predicate) {
         return StreamSupport.stream(new AggregatingSpliterator<>(source.spliterator(), predicate), false)
@@ -457,11 +470,11 @@ public final class StreamUtils {
      * @param nullable The nullable value to convert.
      * @param <T> The type of the value.
      * @return A stream of zero or one values.
-     * @deprecated use {@link StreamUtils#ofSingleNullable(Object)} or {@link Stream#ofNullable(Object)}
+     * @deprecated Use {@link Stream#ofNullable(Object)}.
      */
     @Deprecated
     public static <T> Stream<T> streamNullable(T nullable) {
-        return ofSingleNullable(nullable);
+        return Stream.ofNullable(nullable);
     }
 
     /**
@@ -471,7 +484,9 @@ public final class StreamUtils {
      * @param nullable The nullable value to convert.
      * @param <T> The type of the value.
      * @return A stream of zero or one values.
+     * @deprecated Use {@link Stream#ofNullable(Object)}.
      */
+    @Deprecated(since = "2.0")
     public static <T> Stream<T> ofSingleNullable(T nullable) {
         return Stream.ofNullable(nullable);
     }
@@ -481,7 +496,9 @@ public final class StreamUtils {
      * @param optional source optional value
      * @param <T> The type of the optional value
      * @return Stream of a single item of type T or an empty stream
+     * @deprecated Use {@link Optional#stream()}: {@code optional.stream()}.
      */
+    @Deprecated(since = "2.0")
     public static <T> Stream<T> stream(Optional<T> optional) {
         return optional.stream();
     }
@@ -525,7 +542,7 @@ public final class StreamUtils {
     }
 
     /**
-     * Converts nullable float array into an empty stream, and non-null array into a stream.
+     * Converts nullable double array into an empty stream, and non-null array into a stream.
      * @param nullable The nullable array to convert.
      * @return A stream of zero or more values.
      */
@@ -545,7 +562,7 @@ public final class StreamUtils {
 
     /**
      * Cycles through a set of items indefinitely.
-     * @param items The items to cycle through.
+     * @param items The items to cycle through; there must be at least one.
      * @param <T> The type of the items.
      * @return An infinite stream cycling through the supplied items.
      */

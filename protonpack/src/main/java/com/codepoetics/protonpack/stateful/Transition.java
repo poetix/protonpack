@@ -37,7 +37,7 @@ public record Transition<S, O>(S newState, Stream<O> outputs) {
   }
 
   /**
-   * Bean-style accessor, kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the state to transition to. Same as {@link #newState()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
    * @return The new state to transition to.
    */
   public S getNewState() {
@@ -45,7 +45,7 @@ public record Transition<S, O>(S newState, Stream<O> outputs) {
   }
 
   /**
-   * Bean-style accessor, kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the outputs from the transition. Same as {@link #outputs()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
    * @return The outputs from the transition.
    */
   public Stream<O> getOutputs() {

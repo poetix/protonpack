@@ -15,6 +15,9 @@ import java.util.stream.Collectors;
 
 import static java.util.stream.Collectors.toList;
 
+/**
+ * Collectors that gather a stream of {@link CompletableFuture}s into a single future.
+ */
 public final class CompletableFutures {
 
     private CompletableFutures() {
@@ -175,6 +178,14 @@ public final class CompletableFutures {
         }
     }
 
+    /**
+     * Collector which reduces the results of a stream of futures into a single future result.
+     * Results are combined in the order the futures complete, so the reducer should be associative and commutative.
+     * @param reducer The function used to combine results.
+     * @param <A> The type of value returned by each future, and of the reduced result.
+     * @return A future which completes with the reduced result (empty if the stream was empty), or fails
+     *         if any future in the stream fails.
+     */
     public static <A> Collector<CompletableFuture<A>, ?, CompletableFuture<Optional<A>>> reducing(BinaryOperator<A> reducer) {
         return toFuture(
                 Optional::empty,
@@ -188,11 +199,33 @@ public final class CompletableFutures {
                     : maybeRight);
     }
 
+    /**
+     * Collector which folds the results of a stream of futures into a single future result.
+     * Results are folded in the order the futures complete, which may differ from stream order.
+     * @param identitySupplier Supplies the initial accumulator value.
+     * @param reducer Folds each result into the accumulator.
+     * @param combiner Combines accumulators from parallel collection.
+     * @param <T> The type of value returned by each future.
+     * @param <A> The type of the accumulator.
+     * @return A future which completes with the accumulated result, or fails if any future in the stream fails.
+     */
     public static <T, A> Collector<CompletableFuture<T>, ?, CompletableFuture<A>> toFuture(
             Supplier<A> identitySupplier, BiFunction<T, A, A> reducer, BinaryOperator<A> combiner) {
         return toFuture(identitySupplier, reducer, combiner, Function.identity());
     }
 
+    /**
+     * Collector which folds the results of a stream of futures into a single future result, then transforms it.
+     * Results are folded in the order the futures complete, which may differ from stream order.
+     * @param identitySupplier Supplies the initial accumulator value.
+     * @param reducer Folds each result into the accumulator.
+     * @param combiner Combines accumulators from parallel collection.
+     * @param completer Transforms the final accumulator value into the result.
+     * @param <T> The type of value returned by each future.
+     * @param <A> The type of the accumulator.
+     * @param <R> The type of the result.
+     * @return A future which completes with the transformed result, or fails if any future in the stream fails.
+     */
     public static <T, A, R> Collector<CompletableFuture<T>, ?, CompletableFuture<R>> toFuture(
             Supplier<A> identitySupplier, BiFunction<T, A, A> reducer, BinaryOperator<A> combiner, Function<? super A, ? extends R> completer) {
         return Collector.of(

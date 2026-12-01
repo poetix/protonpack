@@ -138,6 +138,7 @@ public final class StreamGatherers {
      * @param windowSize The number of elements in each window.
      * @param <T> The type of the elements.
      * @return The gatherer.
+     * @throws IllegalArgumentException if windowSize is not positive.
      */
     public static <T> Gatherer<T, ?, List<T>> windowed(int windowSize) {
         return windowed(windowSize, 1, false);
@@ -150,6 +151,7 @@ public final class StreamGatherers {
      * @param skip The offset between the starts of consecutive windows.
      * @param <T> The type of the elements.
      * @return The gatherer.
+     * @throws IllegalArgumentException if windowSize or skip is not positive.
      */
     public static <T> Gatherer<T, ?, List<T>> windowed(int windowSize, int skip) {
         return windowed(windowSize, skip, false);
@@ -164,6 +166,7 @@ public final class StreamGatherers {
      * @param allowLesserSize Whether to emit partly-filled windows at the end of the stream.
      * @param <T> The type of the elements.
      * @return The gatherer.
+     * @throws IllegalArgumentException if windowSize or skip is not positive.
      */
     public static <T> Gatherer<T, ?, List<T>> windowed(int windowSize, int skip, boolean allowLesserSize) {
         if (windowSize <= 0) {

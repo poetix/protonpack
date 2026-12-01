@@ -165,6 +165,7 @@ public final class CompletableFutures {
 
     /**
      * Collector which reduces the results of a stream of futures into a single future result.
+     * Results are combined in the order the futures complete, so the reducer should be associative and commutative.
      * @param reducer The function used to combine results.
      * @param <A> The type of value returned by each future, and of the reduced result.
      * @return A future which completes with the reduced result (empty if the stream was empty), or fails
@@ -185,6 +186,7 @@ public final class CompletableFutures {
 
     /**
      * Collector which folds the results of a stream of futures into a single future result.
+     * Results are folded in the order the futures complete, which may differ from stream order.
      * @param identitySupplier Supplies the initial accumulator value.
      * @param reducer Folds each result into the accumulator.
      * @param combiner Combines accumulators from parallel collection.
@@ -199,6 +201,7 @@ public final class CompletableFutures {
 
     /**
      * Collector which folds the results of a stream of futures into a single future result, then transforms it.
+     * Results are folded in the order the futures complete, which may differ from stream order.
      * @param identitySupplier Supplies the initial accumulator value.
      * @param reducer Folds each result into the accumulator.
      * @param combiner Combines accumulators from parallel collection.
