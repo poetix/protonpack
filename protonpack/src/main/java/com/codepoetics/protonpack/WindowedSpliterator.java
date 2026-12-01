@@ -10,18 +10,18 @@ import org.jspecify.annotations.Nullable;
 
 final class WindowedSpliterator<T extends @Nullable Object> implements Spliterator<List<T>> {
 
-    static <T extends @Nullable Object> WindowedSpliterator<T> over(Spliterator<T> source, int windowSize, int skip, boolean allowLesserSize) {
+    static <T extends @Nullable Object> WindowedSpliterator<T> over(Spliterator<? extends T> source, int windowSize, int skip, boolean allowLesserSize) {
         return new WindowedSpliterator<>(source, windowSize, skip, allowLesserSize);
     }
 
-    private final Spliterator<T> source;
+    private final Spliterator<? extends T> source;
     private final int windowSize;
     private final int skip;
     private final boolean allowLesserSize;
     private final List<T> next = new ArrayList<>(); // not ArrayDeque: elements may be null
     private boolean windowSeeded;
 
-    private WindowedSpliterator(Spliterator<T> source, int windowSize, int skip, boolean allowLesserSize) {
+    private WindowedSpliterator(Spliterator<? extends T> source, int windowSize, int skip, boolean allowLesserSize) {
         this.source = source;
         this.windowSize = windowSize;
         this.skip = skip;

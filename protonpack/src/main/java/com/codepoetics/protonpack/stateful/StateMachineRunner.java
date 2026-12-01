@@ -28,16 +28,16 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    * @param <O> The type of the outputs.
    * @return The runner.
    */
-  public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachineRunner<S, I, O> create(S initialState, StateMachine<S, I, O> stateMachine) {
+  public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachineRunner<S, I, O> create(S initialState, StateMachine<S, ? super I, ? extends O> stateMachine) {
     Objects.requireNonNull(stateMachine, "stateMachine must not be null");
     return new StateMachineRunner<>(initialState, stateMachine);
   }
 
   private S state;
   private boolean isFinished;
-  private final StateMachine<S, I, O> stateMachine;
+  private final StateMachine<S, ? super I, ? extends O> stateMachine;
 
-  private StateMachineRunner(S state, StateMachine<S, I, O> stateMachine) {
+  private StateMachineRunner(S state, StateMachine<S, ? super I, ? extends O> stateMachine) {
     this.state = state;
     this.stateMachine = stateMachine;
   }
@@ -48,7 +48,7 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    * @return The outputs of the transitions, in order; empty if the runner has finished.
    */
   public List<O> accept(I input) {
-    return acceptOne(input).collect(Collectors.toList());
+    return acceptOne(input).collect(Collectors.<O>toList());
   }
 
   /**
@@ -68,7 +68,7 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    * @param inputs The inputs.
    * @return The outputs of the transitions, in order; empty if the runner has finished.
    */
-  public List<O> accept(Collection<I> inputs) {
+  public List<O> accept(Collection<? extends I> inputs) {
     Objects.requireNonNull(inputs, "inputs must not be null");
     return accept(inputs.stream());
   }
@@ -78,9 +78,9 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    * @param inputs The inputs.
    * @return The outputs of the transitions, in order; empty if the runner has finished.
    */
-  public List<O> accept(Stream<I> inputs) {
+  public List<O> accept(Stream<? extends I> inputs) {
     Objects.requireNonNull(inputs, "inputs must not be null");
-    return inputs.flatMap(this::acceptOne).collect(Collectors.toList());
+    return inputs.flatMap(this::acceptOne).collect(Collectors.<O>toList());
   }
 
 
@@ -112,7 +112,7 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    * @param inputs The inputs.
    * @return The outputs of the transitions, followed by the machine's final outputs.
    */
-  public List<O> acceptAndFinish(Collection<I> inputs) {
+  public List<O> acceptAndFinish(Collection<? extends I> inputs) {
     Objects.requireNonNull(inputs, "inputs must not be null");
     return acceptAndFinish(inputs.stream());
   }
@@ -122,19 +122,19 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    * @param inputs The inputs.
    * @return The outputs of the transitions, followed by the machine's final outputs.
    */
-  public List<O> acceptAndFinish(Stream<I> inputs) {
+  public List<O> acceptAndFinish(Stream<? extends I> inputs) {
     Objects.requireNonNull(inputs, "inputs must not be null");
     List<O> results = accept(inputs);
     finishOutputs().forEach(results::add);
     return results;
   }
 
-  private Stream<O> acceptOne(I input) {
+  private Stream<? extends O> acceptOne(I input) {
     if (isFinished) {
       return Stream.empty();
     }
 
-    Transition<S, O> transition = stateMachine.apply(state, input);
+    Transition<S, ? extends O> transition = stateMachine.apply(state, input);
     state = transition.newState();
     return transition.outputs();
   }
@@ -145,10 +145,10 @@ public final class StateMachineRunner<S extends @Nullable Object, I extends @Nul
    *         had already finished.
    */
   public List<O> finish() {
-    return finishOutputs().collect(Collectors.toList());
+    return finishOutputs().collect(Collectors.<O>toList());
   }
 
-  private Stream<O> finishOutputs() {
+  private Stream<? extends O> finishOutputs() {
     if (isFinished) {
       return Stream.empty();
     }

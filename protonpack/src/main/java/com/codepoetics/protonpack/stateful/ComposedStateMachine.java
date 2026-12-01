@@ -17,12 +17,12 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ComposedStateMachine<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> implements StateMachine<S, I, O> {
 
-  private final Supplier<S> initialStateSupplier;
-  private final BiFunction<S, I, Transition<S, O>> transitionFunction;
-  private final Predicate<S> isTerminal;
-  private final Function<S, Stream<O>> finisher;
+  private final Supplier<? extends S> initialStateSupplier;
+  private final BiFunction<? super S, ? super I, Transition<S, O>> transitionFunction;
+  private final Predicate<? super S> isTerminal;
+  private final Function<? super S, ? extends Stream<O>> finisher;
 
-  ComposedStateMachine(Supplier<S> initialStateSupplier, BiFunction<S, I, Transition<S, O>> transitionFunction, Predicate<S> isTerminal, Function<S, Stream<O>> finisher) {
+  ComposedStateMachine(Supplier<? extends S> initialStateSupplier, BiFunction<? super S, ? super I, Transition<S, O>> transitionFunction, Predicate<? super S> isTerminal, Function<? super S, ? extends Stream<O>> finisher) {
     this.initialStateSupplier = initialStateSupplier;
     this.transitionFunction = transitionFunction;
     this.isTerminal = isTerminal;

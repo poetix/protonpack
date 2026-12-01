@@ -10,18 +10,18 @@ import org.jspecify.annotations.Nullable;
 
 final class TriZippingSpliterator<L extends @Nullable Object, M extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
 
-    static <L extends @Nullable Object, M extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(Spliterator<L> lefts, Spliterator<M> middles, Spliterator<R> rights, TriFunction<L, M, R, O> combiner) {
+    static <L extends @Nullable Object, M extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(Spliterator<? extends L> lefts, Spliterator<? extends M> middles, Spliterator<? extends R> rights, TriFunction<? super L, ? super M, ? super R, ? extends O> combiner) {
         return new TriZippingSpliterator<>(lefts, middles, rights, combiner);
     }
 
-    private final Spliterator<L> lefts;
-    private final Spliterator<M> middles;
-    private final Spliterator<R> rights;
-    private final TriFunction<L, M, R, O> combiner;
+    private final Spliterator<? extends L> lefts;
+    private final Spliterator<? extends M> middles;
+    private final Spliterator<? extends R> rights;
+    private final TriFunction<? super L, ? super M, ? super R, ? extends O> combiner;
     private boolean middleHadNext;
     private boolean rightHadNext;
 
-    private TriZippingSpliterator(Spliterator<L> lefts, Spliterator<M> middles, Spliterator<R> rights, TriFunction<L, M, R, O> combiner) {
+    private TriZippingSpliterator(Spliterator<? extends L> lefts, Spliterator<? extends M> middles, Spliterator<? extends R> rights, TriFunction<? super L, ? super M, ? super R, ? extends O> combiner) {
         this.lefts = lefts;
         this.rights = rights;
         this.middles = middles;

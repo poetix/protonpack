@@ -17,9 +17,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class LastMatchingFinderStateMachine<T> implements StateMachine<@Nullable Supplier<Stream<T>>, T, T> {
 
-  private final Predicate<T> condition;
+  private final Predicate<? super T> condition;
 
-  LastMatchingFinderStateMachine(Predicate<T> condition) {
+  LastMatchingFinderStateMachine(Predicate<? super T> condition) {
     this.condition = condition;
   }
 

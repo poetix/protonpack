@@ -16,9 +16,9 @@ import org.jspecify.annotations.Nullable;
 public final class WindowingStateMachine<T extends @Nullable Object, R extends @Nullable Object> implements StateMachine<Window<T>, T, R> {
 
   private final int size;
-  private final Function<Stream<T>, R> reducer;
+  private final Function<? super Stream<T>, ? extends R> reducer;
 
-  WindowingStateMachine(int size, Function<Stream<T>, R> reducer) {
+  WindowingStateMachine(int size, Function<? super Stream<T>, ? extends R> reducer) {
     this.size = size;
     this.reducer = reducer;
   }

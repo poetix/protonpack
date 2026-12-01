@@ -7,21 +7,13 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a transition to a new state, together with zero or more outputs.
- * @param newState The state to transition to.
- * @param outputs The outputs from the transition.
+ * <p>
+ * The outputs are held as a single-use {@link Stream}, so a transition is meant to be consumed once. It does not
+ * override {@code equals} or {@code hashCode}: two transitions are equal only if they are the same object.
  * @param <S> The type of the state to transition to.
  * @param <O> The type of the outputs from the transition.
  */
-public record Transition<S extends @Nullable Object, O extends @Nullable Object>(S newState, Stream<O> outputs) {
-
-  /**
-   * Creates a transition.
-   * @param newState The state to move to.
-   * @param outputs The outputs emitted by the transition.
-   */
-  public Transition {
-    Objects.requireNonNull(outputs, "outputs must not be null");
-  }
+public final class Transition<S extends @Nullable Object, O extends @Nullable Object> {
 
   /**
    * Create a transition to a new state with zero or more outputs.
@@ -46,8 +38,31 @@ public record Transition<S extends @Nullable Object, O extends @Nullable Object>
    * @return The constructed transition.
    */
   public static <S extends @Nullable Object, O extends @Nullable Object> Transition<S, O> to(S newState, Stream<O> outputs) {
-    Objects.requireNonNull(outputs, "outputs must not be null");
     return new Transition<>(newState, outputs);
+  }
+
+  private final S newState;
+  private final Stream<O> outputs;
+
+  private Transition(S newState, Stream<O> outputs) {
+    this.newState = newState;
+    this.outputs = Objects.requireNonNull(outputs, "outputs must not be null");
+  }
+
+  /**
+   * Gets the state to transition to.
+   * @return The new state to transition to.
+   */
+  public S newState() {
+    return newState;
+  }
+
+  /**
+   * Gets the outputs from the transition. The stream can be consumed only once.
+   * @return The outputs from the transition.
+   */
+  public Stream<O> outputs() {
+    return outputs;
   }
 
   /**
@@ -64,5 +79,15 @@ public record Transition<S extends @Nullable Object, O extends @Nullable Object>
    */
   public Stream<O> getOutputs() {
     return outputs;
+  }
+
+  /**
+   * Describes the transition by its new state. The outputs are not shown, because showing them would consume the
+   * stream.
+   * @return A description of the transition.
+   */
+  @Override
+  public String toString() {
+    return "Transition[newState=" + newState + "]";
   }
 }

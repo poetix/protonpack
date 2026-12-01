@@ -13,14 +13,14 @@ import static java.util.function.Predicate.isEqual;
 
 final class ListZippingSpliterator<T extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
 
-    static <T extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(List<Spliterator<T>> spliterators, Function<List<T>, O> combiner) {
+    static <T extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(List<? extends Spliterator<? extends T>> spliterators, Function<? super List<T>, ? extends O> combiner) {
         return new ListZippingSpliterator<>(spliterators, combiner);
     }
 
-    private final List<Spliterator<T>> spliterators;
-    private final Function<List<T>, O> combiner;
+    private final List<? extends Spliterator<? extends T>> spliterators;
+    private final Function<? super List<T>, ? extends O> combiner;
 
-    private ListZippingSpliterator(List<Spliterator<T>> spliterators, Function<List<T>, O> combiner) {
+    private ListZippingSpliterator(List<? extends Spliterator<? extends T>> spliterators, Function<? super List<T>, ? extends O> combiner) {
         this.spliterators = spliterators;
         this.combiner = combiner;
     }

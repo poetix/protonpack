@@ -26,7 +26,7 @@ public interface StateMachine<S extends @Nullable Object, I extends @Nullable Ob
    * @param <O> The type of the outputs.
    * @return The constructed state machine.
    */
-  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(Supplier<S> initialState, BiFunction<S, I, Transition<S, O>> transitionFunction) {
+  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(Supplier<? extends S> initialState, BiFunction<? super S, ? super I, Transition<S, O>> transitionFunction) {
     Objects.requireNonNull(initialState, "initialState must not be null");
     Objects.requireNonNull(transitionFunction, "transitionFunction must not be null");
     return create(initialState, transitionFunction, s -> false);
@@ -43,9 +43,9 @@ public interface StateMachine<S extends @Nullable Object, I extends @Nullable Ob
    * @return The constructed state machine.
    */
   static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(
-      Supplier<S> initialState,
-      BiFunction<S, I, Transition<S, O>> transitionFunction,
-      Predicate<S> isTerminal) {
+      Supplier<? extends S> initialState,
+      BiFunction<? super S, ? super I, Transition<S, O>> transitionFunction,
+      Predicate<? super S> isTerminal) {
     Objects.requireNonNull(initialState, "initialState must not be null");
     Objects.requireNonNull(transitionFunction, "transitionFunction must not be null");
     Objects.requireNonNull(isTerminal, "isTerminal must not be null");
@@ -64,10 +64,10 @@ public interface StateMachine<S extends @Nullable Object, I extends @Nullable Ob
    * @return The constructed state machine.
    */
   static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StateMachine<S, I, O> create(
-      Supplier<S> initialState,
-      BiFunction<S, I, Transition<S, O>> transitionFunction,
-      Predicate<S> isTerminal,
-      Function<S, Stream<O>> finisher) {
+      Supplier<? extends S> initialState,
+      BiFunction<? super S, ? super I, Transition<S, O>> transitionFunction,
+      Predicate<? super S> isTerminal,
+      Function<? super S, ? extends Stream<O>> finisher) {
     Objects.requireNonNull(initialState, "initialState must not be null");
     Objects.requireNonNull(transitionFunction, "transitionFunction must not be null");
     Objects.requireNonNull(isTerminal, "isTerminal must not be null");

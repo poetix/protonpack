@@ -13,15 +13,15 @@ import org.jspecify.annotations.Nullable;
 
 final class MergingSpliterator<T extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
 
-    static <T extends @Nullable Object, O extends @Nullable Object> Spliterator<O> merging(Spliterator<T>[] sources, Supplier<O> unitSupplier, BiFunction<O, T, O> merger) {
+    static <T extends @Nullable Object, O extends @Nullable Object> Spliterator<O> merging(Spliterator<? extends T>[] sources, Supplier<? extends O> unitSupplier, BiFunction<? super O, ? super T, ? extends O> merger) {
         return new MergingSpliterator<>(sources, unitSupplier, merger);
     }
 
-    private final Spliterator<T>[] sources;
-    private final Supplier<O> unitSupplier;
-    private final BiFunction<O, T, O> merger;
+    private final Spliterator<? extends T>[] sources;
+    private final Supplier<? extends O> unitSupplier;
+    private final BiFunction<? super O, ? super T, ? extends O> merger;
 
-    private MergingSpliterator(Spliterator<T>[] sources, Supplier<O> unitSupplier, BiFunction<O, T, O> merger) {
+    private MergingSpliterator(Spliterator<? extends T>[] sources, Supplier<? extends O> unitSupplier, BiFunction<? super O, ? super T, ? extends O> merger) {
         this.sources = sources;
         this.unitSupplier = unitSupplier;
         this.merger = merger;

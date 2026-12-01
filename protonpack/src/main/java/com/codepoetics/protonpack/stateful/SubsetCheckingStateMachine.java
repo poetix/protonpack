@@ -12,9 +12,9 @@ import org.jspecify.annotations.Nullable;
  * @param <T> The type of the items.
  */
 public final class SubsetCheckingStateMachine<T extends @Nullable Object> implements StateMachine<Set<T>, T, T> {
-  private final Set<T> subset;
+  private final Set<? extends T> subset;
 
-  SubsetCheckingStateMachine(Set<T> subset) {
+  SubsetCheckingStateMachine(Set<? extends T> subset) {
     this.subset = subset;
   }
 

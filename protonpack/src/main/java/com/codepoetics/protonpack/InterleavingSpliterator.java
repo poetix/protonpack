@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 final class InterleavingSpliterator<T> implements Spliterator<T> {
 
     @SuppressWarnings("unchecked")
-    static <T> Spliterator<T> interleaving(Spliterator<T>[] spliterators, Function<@Nullable T[], Integer> selector) {
+    static <T> Spliterator<T> interleaving(Spliterator<? extends T>[] spliterators, Function<@Nullable T[], Integer> selector) {
         Supplier<@Nullable T[]> bufferedValues = () -> {
             @Nullable T[] values = (@Nullable T[]) new Object[spliterators.length];
 
@@ -28,12 +28,12 @@ final class InterleavingSpliterator<T> implements Spliterator<T> {
         return new InterleavingSpliterator<>(spliterators, bufferedValues, selector);
     }
 
-    private final Spliterator<T>[] spliterators;
+    private final Spliterator<? extends T>[] spliterators;
     private final Supplier<@Nullable T[]> bufferSupplier;
     private @Nullable T @Nullable [] buffer;
     private final Function<@Nullable T[], Integer> selector;
 
-    private InterleavingSpliterator(Spliterator<T>[] spliterators, Supplier<@Nullable T[]> bufferSupplier, Function<@Nullable T[], Integer> selector) {
+    private InterleavingSpliterator(Spliterator<? extends T>[] spliterators, Supplier<@Nullable T[]> bufferSupplier, Function<@Nullable T[], Integer> selector) {
         this.spliterators = spliterators;
         this.bufferSupplier = bufferSupplier;
         this.selector = selector;

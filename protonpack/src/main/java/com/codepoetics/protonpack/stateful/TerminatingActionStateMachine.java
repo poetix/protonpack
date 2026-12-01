@@ -12,9 +12,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class TerminatingActionStateMachine<T extends @Nullable Object> implements StateMachine<Boolean, T, Void> {
 
-  private final Function<T, Boolean> action;
+  private final Function<? super T, Boolean> action;
 
-  TerminatingActionStateMachine(Function<T, Boolean> action) {
+  TerminatingActionStateMachine(Function<? super T, Boolean> action) {
     this.action = action;
   }
 

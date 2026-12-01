@@ -1,8 +1,12 @@
 package com.codepoetics.protonpack;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
@@ -10,17 +14,133 @@ import org.jspecify.annotations.Nullable;
 /**
  * A sequence of values represented as nested cons pairs.
  * <p>
- * Sealed: a sequence is either empty, or a head item followed by another sequence.
+ * Sealed: a sequence is either {@link Empty}, or a {@link Cons} of a head item followed by another sequence. Both
+ * are public, so a sequence can be taken apart by pattern matching, for example
+ * {@code seq instanceof Seq.Cons<T> cons}, or on Java 21 and later an exhaustive {@code switch} with the cases
+ * {@code Seq.Empty<T> e} and {@code Seq.Cons<T>(var head, var tail)}.
+ * <p>
+ * Sequences are equal if they hold equal items in the same order. A sequence prints as its items in parentheses,
+ * for example {@code (1,2,3)}, or {@code ()} when empty.
  * @param <T> The type of the values in the sequence.
  */
-public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> permits EmptySeq, PairSeq {
+public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> permits Seq.Empty, Seq.Cons {
+
     /**
-     * Creates an empty sequence.
+     * The empty sequence. There is only one instance, returned by {@link Seq#empty()}; this class cannot be
+     * instantiated from outside.
+     * @param <T> The type of the values that are not in the sequence.
+     */
+    final class Empty<T extends @Nullable Object> implements Seq<T> {
+
+        private static final Empty<?> INSTANCE = new Empty<>();
+
+        private Empty() {
+        }
+
+        /**
+         * Always throws, because the empty sequence has no head.
+         * @return Never returns.
+         * @throws UnsupportedOperationException always.
+         */
+        @Override
+        public T head() {
+            throw new UnsupportedOperationException("Empty sequence has no head");
+        }
+
+        /**
+         * Always throws, because the empty sequence has no tail.
+         * @return Never returns.
+         * @throws UnsupportedOperationException always.
+         */
+        @Override
+        public Seq<T> tail() {
+            throw new UnsupportedOperationException("Empty sequence has no tail");
+        }
+
+        @Override
+        public Seq<T> cons(T item) {
+            return new Cons<>(item, this);
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return true;
+        }
+
+        /**
+         * Tests whether another object is an empty sequence.
+         * @param o The object to compare with.
+         * @return True if {@code o} is an empty sequence.
+         */
+        @Override
+        public boolean equals(@Nullable Object o) {
+            return o instanceof Seq<?> other && other.isEmpty();
+        }
+
+        /**
+         * The hash code of the empty sequence.
+         * @return Zero.
+         */
+        @Override
+        public int hashCode() {
+            return 0;
+        }
+
+        /**
+         * Describes the empty sequence.
+         * @return {@code ()}.
+         */
+        @Override
+        public String toString() {
+            return "()";
+        }
+    }
+
+    /**
+     * A non-empty sequence: a head item followed by the rest of the sequence.
+     * @param head The first item in the sequence.
+     * @param tail The remaining items in the sequence.
+     * @param <T> The type of the values in the sequence.
+     */
+    record Cons<T extends @Nullable Object>(T head, Seq<T> tail) implements Seq<T> {
+
+        /**
+         * Creates a sequence from a head item and the sequence that follows it.
+         * @param head The first item in the sequence.
+         * @param tail The remaining items in the sequence.
+         */
+        public Cons {
+            Objects.requireNonNull(tail, "tail must not be null");
+        }
+
+        @Override
+        public Seq<T> cons(T item) {
+            return new Cons<>(item, this);
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return false;
+        }
+
+        /**
+         * Describes the sequence as its items, in order, in parentheses.
+         * @return For example {@code (1,2,3)}.
+         */
+        @Override
+        public String toString() {
+            return stream().map(String::valueOf).collect(Collectors.joining(",", "(", ")"));
+        }
+    }
+
+    /**
+     * Gets the empty sequence. Every call returns the same instance.
      * @param <T> The type of the values in the sequence.
      * @return The empty sequence.
      */
+    @SuppressWarnings("unchecked")
     static <T extends @Nullable Object> Seq<T> empty() {
-        return EmptySeq.instance();
+        return (Seq<T>) Empty.INSTANCE;
     }
 
     /**
@@ -30,11 +150,12 @@ public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> pe
      * @return The created sequence.
      */
     static <T extends @Nullable Object> Seq<T> singleton(T item) {
-        return new PairSeq<>(item, empty());
+        return new Cons<>(item, empty());
     }
 
     /**
-     * Creates a sequence containing zero or more items, in the order given.
+     * Creates a sequence containing zero or more items, in the order given: {@code Seq.of(1, 2, 3)} is
+     * {@code (1,2,3)}.
      * @param items The items in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
@@ -42,45 +163,57 @@ public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> pe
     @SafeVarargs
     static <T extends @Nullable Object> Seq<T> of(T... items) {
         Objects.requireNonNull(items, "items must not be null");
-        return of(Stream.of(items)).reverse();
+        return consFromEnd(Arrays.asList(items).listIterator(items.length));
     }
 
     /**
-     * Creates a sequence from an ordered list, keeping the list's order.
+     * Creates a sequence from a list, in the list's order: a list of 1, 2, 3 gives {@code (1,2,3)}.
      * @param list The list of items to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
      */
-    static <T extends @Nullable Object> Seq<T> of(List<T> list) {
+    static <T extends @Nullable Object> Seq<T> of(List<? extends T> list) {
         Objects.requireNonNull(list, "list must not be null");
-        return of(list.stream()).reverse();
+        return consFromEnd(list.listIterator(list.size()));
     }
 
     /**
-     * Creates a sequence from a collection. Note that the resulting sequence will be in the reverse of the collection's
-     * iteration order; use {@link #of(List)} to keep a list's order.
+     * Creates a sequence from a collection, in the collection's iteration order: a {@link java.util.LinkedHashSet}
+     * of 1, 2, 3 gives {@code (1,2,3)}. (Before protonpack 2.0 this gave the reverse of the iteration order.)
      * @param collection The collection of items to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
      */
-    static <T extends @Nullable Object> Seq<T> of(Collection<T> collection) {
+    static <T extends @Nullable Object> Seq<T> of(Collection<? extends T> collection) {
         Objects.requireNonNull(collection, "collection must not be null");
-        return of(collection.stream());
+        List<? extends T> items = new ArrayList<>(collection);
+        return consFromEnd(items.listIterator(items.size()));
     }
 
     /**
-     * Creates a sequence from a stream by consing each item onto an initially empty stream. Note that the resulting sequence will be in reverse order.
+     * Creates a sequence from a stream by consing each item onto an initially empty sequence, so the resulting
+     * sequence is in the <em>reverse</em> of the stream's encounter order: a stream of 1, 2, 3 gives {@code (3,2,1)}.
+     * Use {@link #of(List)} or {@link #of(Collection)} for a sequence in the source's order.
      * @param stream The stream of values to put in the sequence.
      * @param <T> The type of the items.
      * @return The created sequence.
      */
-    static <T extends @Nullable Object> Seq<T> of(Stream<T> stream) {
+    static <T extends @Nullable Object> Seq<T> of(Stream<? extends T> stream) {
         Objects.requireNonNull(stream, "stream must not be null");
         return stream.reduce(empty(), Seq::cons, Seq::append);
     }
 
+    private static <T extends @Nullable Object> Seq<T> consFromEnd(ListIterator<? extends T> fromEnd) {
+        Seq<T> result = empty();
+        while (fromEnd.hasPrevious()) {
+            result = result.cons(fromEnd.previous());
+        }
+        return result;
+    }
+
     /**
-     * Returns this sequence in reverse order.
+     * Returns this sequence in reverse order: the reverse of {@code (1,2,3)} is {@code (3,2,1)}. Implemented as
+     * {@code Seq.of(stream())}, which conses the items in order onto an empty sequence.
      * @return The reversed sequence.
      */
     default Seq<T> reverse() {
@@ -109,11 +242,11 @@ public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> pe
     Seq<T> cons(T item);
 
     /**
-     * Append a second sequence to this sequence.
+     * Append a second sequence to this sequence: {@code (1,2)} appended with {@code (3,4)} is {@code (1,2,3,4)}.
      * @param items The sequence to append to this sequence.
      * @return The two sequences concatenated.
      */
-    default Seq<T> append(Seq<T> items) {
+    default Seq<T> append(Seq<? extends T> items) {
         Objects.requireNonNull(items, "items must not be null");
         return concat(items).toSeq().reverse();
     }
@@ -132,6 +265,11 @@ public sealed interface Seq<T extends @Nullable Object> extends Streamable<T> pe
         return Stream.iterate(this, s -> !s.isEmpty(), Seq::tail).map(Seq::head);
     }
 
+    /**
+     * Returns this sequence unchanged: unlike {@link Streamable#toSeq()}, which reverses the encounter order, a
+     * sequence is already a sequence.
+     * @return This sequence.
+     */
     @Override
     default Seq<T> toSeq() {
         return this;

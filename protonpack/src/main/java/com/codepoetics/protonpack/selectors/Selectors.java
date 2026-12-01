@@ -42,7 +42,7 @@ public final class Selectors {
      * @param <T> The type of the items.
      * @return A stateful selector; use a new one for each interleaved stream.
      */
-    public static <T extends Comparable<T>> Selector<T> takeMin() {
+    public static <T extends Comparable<? super T>> Selector<T> takeMin() {
         return takeMin(Comparator.naturalOrder());
     }
 
@@ -78,7 +78,7 @@ public final class Selectors {
      * @param <T> The type of the items.
      * @return A stateful selector; use a new one for each interleaved stream.
      */
-    public static <T extends Comparable<T>> Selector<T> takeMax() {
+    public static <T extends Comparable<? super T>> Selector<T> takeMax() {
         return takeMax(Comparator.naturalOrder());
     }
 

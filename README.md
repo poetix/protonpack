@@ -45,9 +45,17 @@ Gatherers became final in Java 24, so on Java 17-23 (including the Java 21 LTS) 
   against it with an older `javac` fails with `class file has wrong version 61.0`, and running it on an older Java
   runtime fails with `UnsupportedClassVersionError`. Pin 1.17 if you see either.
 * **On Java 17+, bump `protonpack` to 2.0.** The main differences:
-  * `Indexed`, `TaggedValue` and `Transition` are now records, and so are final. The `getX()` accessors are still
-    there, and the record accessors (`index()`, `value()`, ...) have been added.
-  * `Seq` is a sealed interface, so you can no longer implement it.
+  * `Indexed` and `TaggedValue` are now records, and so are final. The `getX()` accessors are still there, and the
+    record accessors (`index()`, `value()`, ...) have been added. `Transition` is still a final class; it gains
+    `newState()` and `outputs()` alongside `getNewState()` and `getOutputs()`.
+  * `Seq` is a sealed interface, so you can no longer implement it. Its implementations are public, `Seq.Empty`
+    and the record `Seq.Cons(head, tail)`, so you can pattern-match on a `Seq` (with an exhaustive `switch` on
+    Java 21+).
+  * `Seq.of(Collection)` keeps the collection's iteration order; in 1.x it reversed it. `Seq.of(Stream)` and
+    `Streamable.toSeq()` still give the reverse of the stream's order.
+  * Parameters are declared with `? super`/`? extends` wildcards (for example `Predicate<? super T>`). This is
+    binary compatible, and calling code compiles as before, unless it implements `Streamable` and overrides one of
+    its default methods: see [CHANGELOG.md](CHANGELOG.md).
   * `MapStream.takeWhile` and `MapStream.dropWhile` return a `MapStream`.
   * `StreamUtils.unfold` no longer calls the generator one step ahead of the element being consumed.
   * `StreamUtils.windowed` throws `IllegalArgumentException` for a non-positive `windowSize` or `skip`;

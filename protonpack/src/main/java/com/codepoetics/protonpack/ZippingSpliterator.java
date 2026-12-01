@@ -9,16 +9,16 @@ import org.jspecify.annotations.Nullable;
 
 final class ZippingSpliterator<L extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> implements Spliterator<O> {
 
-    static <L extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(Spliterator<L> lefts, Spliterator<R> rights, BiFunction<L, R, O> combiner) {
+    static <L extends @Nullable Object, R extends @Nullable Object, O extends @Nullable Object> Spliterator<O> zipping(Spliterator<? extends L> lefts, Spliterator<? extends R> rights, BiFunction<? super L, ? super R, ? extends O> combiner) {
         return new ZippingSpliterator<>(lefts, rights, combiner);
     }
 
-    private final Spliterator<L> lefts;
-    private final Spliterator<R> rights;
-    private final BiFunction<L, R, O> combiner;
+    private final Spliterator<? extends L> lefts;
+    private final Spliterator<? extends R> rights;
+    private final BiFunction<? super L, ? super R, ? extends O> combiner;
     private boolean rightHadNext;
 
-    private ZippingSpliterator(Spliterator<L> lefts, Spliterator<R> rights, BiFunction<L, R, O> combiner) {
+    private ZippingSpliterator(Spliterator<? extends L> lefts, Spliterator<? extends R> rights, BiFunction<? super L, ? super R, ? extends O> combiner) {
         this.lefts = lefts;
         this.rights = rights;
         this.combiner = combiner;

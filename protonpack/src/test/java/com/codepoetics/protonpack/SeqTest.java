@@ -2,6 +2,14 @@ package com.codepoetics.protonpack;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
@@ -36,5 +44,72 @@ public class SeqTest {
     @Test
     public void valuesCanBeConsedOntoAStream() {
         assertThat(Seq.of("Blankets").cons("In").cons("Pigs"), equalTo(Seq.of("Pigs", "In", "Blankets")));
+    }
+
+    // ---------------------------------------------------------------- the order each factory gives
+
+    @Test
+    public void ofVarargsKeepsArgumentOrder() {
+        assertThat(Seq.of(1, 2, 3).toList(), equalTo(List.of(1, 2, 3)));
+        assertThat(Seq.of(1, null, 3).toString(), equalTo("(1,null,3)"));
+    }
+
+    @Test
+    public void ofListKeepsListOrder() {
+        assertThat(Seq.of(List.of(1, 2, 3)).toList(), equalTo(List.of(1, 2, 3)));
+        assertThat(Seq.of(new LinkedList<>(List.of(1, 2, 3))).toList(), equalTo(List.of(1, 2, 3)));
+        assertThat(Seq.of(Arrays.asList(1, null, 3)).toString(), equalTo("(1,null,3)"));
+    }
+
+    @Test
+    public void ofCollectionKeepsIterationOrder() {
+        assertThat(Seq.of(new LinkedHashSet<>(List.of(1, 2, 3))).toList(), equalTo(List.of(1, 2, 3)));
+        assertThat(Seq.of(new TreeSet<>(List.of(3, 1, 2))).toList(), equalTo(List.of(1, 2, 3)));
+        assertThat(Seq.of(new ArrayDeque<>(List.of(1, 2, 3))).toList(), equalTo(List.of(1, 2, 3)));
+    }
+
+    @Test
+    public void ofCollectionAgreesWithOfList() {
+        List<Integer> list = List.of(1, 2, 3);
+        assertThat(Seq.of(new LinkedHashSet<>(list)), equalTo(Seq.of(list)));
+    }
+
+    @Test
+    public void ofStreamReversesEncounterOrder() {
+        assertThat(Seq.of(Stream.of(1, 2, 3)).toList(), equalTo(List.of(3, 2, 1)));
+    }
+
+    @Test
+    public void streamableToSeqReversesEncounterOrder() {
+        assertThat(Streamable.of(1, 2, 3).toSeq().toList(), equalTo(List.of(3, 2, 1)));
+    }
+
+    @Test
+    public void seqToSeqIsTheSameSequence() {
+        Seq<Integer> seq = Seq.of(1, 2, 3);
+        assertThat(seq.toSeq(), equalTo(seq));
+    }
+
+    @Test
+    public void reverseReversesTheSequence() {
+        assertThat(Seq.of(1, 2, 3).reverse().toList(), equalTo(List.of(3, 2, 1)));
+        assertThat(Seq.<Integer>empty().reverse(), equalTo(Seq.empty()));
+    }
+
+    @Test
+    public void singletonAndConsPutItemsAtTheFront() {
+        assertThat(Seq.singleton(1).cons(0).toList(), equalTo(List.of(0, 1)));
+    }
+
+    @Test
+    public void appendPutsTheArgumentAfterThisSequence() {
+        assertThat(Seq.of(1, 2).append(Seq.of(3, 4)).toList(), equalTo(List.of(1, 2, 3, 4)));
+        assertThat(Seq.<Integer>empty().append(Seq.of(1)).toList(), equalTo(List.of(1)));
+        assertThat(Seq.of(1).append(Seq.empty()).toList(), equalTo(List.of(1)));
+    }
+
+    @Test
+    public void concatenatedStreamableToSeqReversesTheConcatenation() {
+        assertThat(Streamable.of(1, 2).concat(Streamable.of(3, 4)).toSeq().toList(), equalTo(List.of(4, 3, 2, 1)));
     }
 }

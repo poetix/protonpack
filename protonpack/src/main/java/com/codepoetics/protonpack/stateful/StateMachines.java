@@ -25,7 +25,7 @@ public final class StateMachines {
    * @return The state machine.
    * @see Statefully#findLastMatching(Stream, Predicate)
    */
-  public static <T> LastMatchingFinderStateMachine<T> lastMatchingFinder(Predicate<T> condition) {
+  public static <T> LastMatchingFinderStateMachine<T> lastMatchingFinder(Predicate<? super T> condition) {
     Objects.requireNonNull(condition, "condition must not be null");
     return new LastMatchingFinderStateMachine<>(condition);
   }
@@ -40,7 +40,7 @@ public final class StateMachines {
    * @return The state machine.
    * @throws IllegalArgumentException if {@code size} is not positive
    */
-  public static <T extends @Nullable Object, R extends @Nullable Object> WindowingStateMachine<T, R> windowingStateMachine(int size, Function<Stream<T>, R> reducer) {
+  public static <T extends @Nullable Object, R extends @Nullable Object> WindowingStateMachine<T, R> windowingStateMachine(int size, Function<? super Stream<T>, ? extends R> reducer) {
     Objects.requireNonNull(reducer, "reducer must not be null");
     if (size <= 0) {
       throw new IllegalArgumentException("Positive window size expected, was: " + size);
@@ -55,7 +55,7 @@ public final class StateMachines {
    * @param <T> The type of the items.
    * @return The state machine.
    */
-  public static <T extends @Nullable Object> SubsetCheckingStateMachine<T> checkingSubset(Set<T> subset) {
+  public static <T extends @Nullable Object> SubsetCheckingStateMachine<T> checkingSubset(Set<? extends T> subset) {
     Objects.requireNonNull(subset, "subset must not be null");
     return new SubsetCheckingStateMachine<>(subset);
   }
@@ -67,7 +67,7 @@ public final class StateMachines {
    * @param <T> The type of the items.
    * @return The state machine.
    */
-  public static <T extends @Nullable Object> TerminatingActionStateMachine<T> terminatingForEach(Function<T, Boolean> action) {
+  public static <T extends @Nullable Object> TerminatingActionStateMachine<T> terminatingForEach(Function<? super T, Boolean> action) {
     Objects.requireNonNull(action, "action must not be null");
     return new TerminatingActionStateMachine<>(action);
   }
@@ -83,7 +83,7 @@ public final class StateMachines {
    * @param <T> The type of the inputs.
    * @return The state machine.
    */
-  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(S initialState, BiFunction<S, T, S> stateTransitionFunction) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(S initialState, BiFunction<? super S, ? super T, ? extends S> stateTransitionFunction) {
     Objects.requireNonNull(stateTransitionFunction, "stateTransitionFunction must not be null");
     return tagging(initialState, stateTransitionFunction, s -> false);
   }
@@ -100,7 +100,7 @@ public final class StateMachines {
    * @param <T> The type of the inputs.
    * @return The state machine.
    */
-  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(S initialState, BiFunction<S, T, S> stateTransitionFunction, Predicate<S> isTerminal) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(S initialState, BiFunction<? super S, ? super T, ? extends S> stateTransitionFunction, Predicate<? super S> isTerminal) {
     Objects.requireNonNull(stateTransitionFunction, "stateTransitionFunction must not be null");
     Objects.requireNonNull(isTerminal, "isTerminal must not be null");
     return StateMachines.<S, T>tagging(() -> initialState, stateTransitionFunction, isTerminal);
@@ -115,7 +115,7 @@ public final class StateMachines {
    * @param <T> The type of the inputs.
    * @return The state machine.
    */
-  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(Supplier<S> initialStateSupplier, BiFunction<S, T, S> stateTransitionFunction) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(Supplier<? extends S> initialStateSupplier, BiFunction<? super S, ? super T, ? extends S> stateTransitionFunction) {
     Objects.requireNonNull(initialStateSupplier, "initialStateSupplier must not be null");
     Objects.requireNonNull(stateTransitionFunction, "stateTransitionFunction must not be null");
     return tagging(initialStateSupplier, stateTransitionFunction, s -> false);
@@ -131,7 +131,7 @@ public final class StateMachines {
    * @param <T> The type of the inputs.
    * @return The state machine.
    */
-  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(Supplier<S> initialStateSupplier, BiFunction<S, T, S> stateTransitionFunction, Predicate<S> isTerminal) {
+  public static <S extends @Nullable Object, T extends @Nullable Object> TaggingStateMachine<S, T> tagging(Supplier<? extends S> initialStateSupplier, BiFunction<? super S, ? super T, ? extends S> stateTransitionFunction, Predicate<? super S> isTerminal) {
     Objects.requireNonNull(initialStateSupplier, "initialStateSupplier must not be null");
     Objects.requireNonNull(stateTransitionFunction, "stateTransitionFunction must not be null");
     Objects.requireNonNull(isTerminal, "isTerminal must not be null");

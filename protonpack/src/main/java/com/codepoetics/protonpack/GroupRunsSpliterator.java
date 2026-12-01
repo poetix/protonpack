@@ -12,13 +12,13 @@ import org.jspecify.annotations.Nullable;
 
 final class GroupRunsSpliterator<T> implements Spliterator<List<T>> {
 
-    private final Spliterator<T> source;
-    private final Comparator<T> comparator;
+    private final Spliterator<? extends T> source;
+    private final Comparator<? super T> comparator;
 
     private Optional<T> last = Optional.empty();
     private @Nullable T current;
 
-    GroupRunsSpliterator(Spliterator<T> source, Comparator<T> comparator) {
+    GroupRunsSpliterator(Spliterator<? extends T> source, Comparator<? super T> comparator) {
         this.source = source;
         this.comparator = comparator;
     }

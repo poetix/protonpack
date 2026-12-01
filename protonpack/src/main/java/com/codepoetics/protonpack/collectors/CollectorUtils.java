@@ -26,7 +26,7 @@ public final class CollectorUtils {
      * @param <Y> The type of the projected value to compare on.
      * @return The collector.
      */
-    public static <T, Y extends Comparable<Y>> Collector<T, ?, Optional<T>> maxBy(Function<T, Y> projection) {
+    public static <T, Y extends Comparable<? super Y>> Collector<T, ?, Optional<T>> maxBy(Function<? super T, ? extends Y> projection) {
         Objects.requireNonNull(projection, "projection must not be null");
         return maxBy(projection, Comparable::compareTo);
     }
@@ -41,7 +41,7 @@ public final class CollectorUtils {
      * @return The collector.
      */
     public static <T, Y> Collector<T, ?, Optional<T>>
-    maxBy(Function<T, Y> projection, Comparator<Y> comparator) {
+    maxBy(Function<? super T, ? extends Y> projection, Comparator<? super Y> comparator) {
         Objects.requireNonNull(projection, "projection must not be null");
         Objects.requireNonNull(comparator, "comparator must not be null");
         return Collectors.maxBy((a, b) -> {
@@ -59,7 +59,7 @@ public final class CollectorUtils {
      * @param <Y> The type of the projected value to compare on.
      * @return The collector.
      */
-    public static <T, Y extends Comparable<Y>> Collector<T, ?, Optional<T>> minBy(Function<T, Y> projection) {
+    public static <T, Y extends Comparable<? super Y>> Collector<T, ?, Optional<T>> minBy(Function<? super T, ? extends Y> projection) {
         Objects.requireNonNull(projection, "projection must not be null");
         return minBy(projection, Comparable::compareTo);
     }
@@ -74,7 +74,7 @@ public final class CollectorUtils {
      * @return The collector.
      */
     public static <T, Y> Collector<T, ?, Optional<T>>
-    minBy(Function<T, Y> projection, Comparator<Y> comparator) {
+    minBy(Function<? super T, ? extends Y> projection, Comparator<? super Y> comparator) {
         Objects.requireNonNull(projection, "projection must not be null");
         Objects.requireNonNull(comparator, "comparator must not be null");
         return Collectors.minBy((a, b) -> {

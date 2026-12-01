@@ -15,10 +15,10 @@ import org.jspecify.annotations.Nullable;
 final class SkipUntilInclusiveSpliterator<T extends @Nullable Object> implements Spliterator<T> {
 
     private final Spliterator<T> source;
-    private final Predicate<T> condition;
+    private final Predicate<? super T> condition;
     private boolean conditionMet = false;
 
-    SkipUntilInclusiveSpliterator(Spliterator<T> source, Predicate<T> condition) {
+    SkipUntilInclusiveSpliterator(Spliterator<T> source, Predicate<? super T> condition) {
         this.source = source;
         this.condition = condition;
     }

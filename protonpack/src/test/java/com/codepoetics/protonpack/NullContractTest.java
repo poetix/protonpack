@@ -88,6 +88,8 @@ class NullContractTest {
         Map<Class<?>, Supplier<Object>> instances = new LinkedHashMap<>();
         instances.put(Streamable.class, () -> Streamable.of("a"));
         instances.put(Seq.class, () -> Seq.of("a"));
+        instances.put(Seq.Empty.class, Seq::empty);
+        instances.put(Seq.Cons.class, () -> Seq.of("a"));
         instances.put(Indexed.class, () -> Indexed.index(0, "a"));
         instances.put(MapStream.class, () -> MapStream.of("k", "v"));
         instances.put(TriFunction.class, () -> (TriFunction<Object, Object, Object, Object>) (a, b, c) -> a);

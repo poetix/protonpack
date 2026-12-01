@@ -7,18 +7,18 @@ import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
-final class StatefulSpliterator<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> implements Spliterator<Stream<O>> {
+final class StatefulSpliterator<S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> implements Spliterator<Stream<? extends O>> {
 
-  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StatefulSpliterator<S, I, O> over(Stream<I> inputStream, StateMachine<S, I, O> stateMachine) {
+  static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> StatefulSpliterator<S, I, O> over(Stream<? extends I> inputStream, StateMachine<S, ? super I, ? extends O> stateMachine) {
     return new StatefulSpliterator<>(inputStream.spliterator(), stateMachine.getInitialState(), stateMachine);
   }
 
-  private final Spliterator<I> inputSpliterator;
+  private final Spliterator<? extends I> inputSpliterator;
   private S state;
   private boolean isFinished;
-  private final StateMachine<S, I, O> stateMachine;
+  private final StateMachine<S, ? super I, ? extends O> stateMachine;
 
-  private StatefulSpliterator(Spliterator<I> inputSpliterator, S initialState, StateMachine<S, I, O> stateMachine) {
+  private StatefulSpliterator(Spliterator<? extends I> inputSpliterator, S initialState, StateMachine<S, ? super I, ? extends O> stateMachine) {
     this.inputSpliterator = inputSpliterator;
     this.state = initialState;
     this.stateMachine = stateMachine;
@@ -29,7 +29,7 @@ final class StatefulSpliterator<S extends @Nullable Object, I extends @Nullable 
   }
 
   @Override
-  public boolean tryAdvance(Consumer<? super Stream<O>> action) {
+  public boolean tryAdvance(Consumer<? super Stream<? extends O>> action) {
     Objects.requireNonNull(action, "action must not be null");
     return !isFinished
         && !stateMachine.isTerminal(state)
@@ -37,20 +37,20 @@ final class StatefulSpliterator<S extends @Nullable Object, I extends @Nullable 
         || finish(action));
   }
 
-  private void acceptInput(I input, Consumer<? super Stream<O>> action) {
-    Transition<S, O> transition = stateMachine.apply(state, input);
+  private void acceptInput(I input, Consumer<? super Stream<? extends O>> action) {
+    Transition<S, ? extends O> transition = stateMachine.apply(state, input);
     action.accept(transition.outputs());
     state = transition.newState();
   }
 
-  private boolean finish(Consumer<? super Stream<O>> action) {
+  private boolean finish(Consumer<? super Stream<? extends O>> action) {
     action.accept(stateMachine.finish(state));
     isFinished = true;
     return true;
   }
 
   @Override
-  public @Nullable Spliterator<Stream<O>> trySplit() {
+  public @Nullable Spliterator<Stream<? extends O>> trySplit() {
     return null;
   }
 

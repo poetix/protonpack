@@ -319,7 +319,7 @@ public final class StreamGatherers {
      * @param <O> The type of the outputs.
      * @return The gatherer.
      */
-    public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> Gatherer<I, ?, O> stateful(StateMachine<S, I, O> stateMachine) {
+    public static <S extends @Nullable Object, I extends @Nullable Object, O extends @Nullable Object> Gatherer<I, ?, O> stateful(StateMachine<S, ? super I, ? extends O> stateMachine) {
         Objects.requireNonNull(stateMachine, "stateMachine must not be null");
 
         final class Machine {
@@ -336,7 +336,7 @@ public final class StreamGatherers {
                     if (machine.isTerminal()) {
                         return false;
                     }
-                    Transition<S, O> transition = stateMachine.apply(machine.state, input);
+                    Transition<S, ? extends O> transition = stateMachine.apply(machine.state, input);
                     machine.state = transition.newState();
                     return pushAll(transition.outputs(), downstream) && !machine.isTerminal();
                 }),

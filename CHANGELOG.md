@@ -12,10 +12,18 @@ Earlier history is in git.
 * Requires Java 17. `protonpack` is a named JPMS module, `com.codepoetics.protonpack`. Compiling against 2.0 with a
   `javac` older than 17 fails with `class file has wrong version 61.0`, and running it on a Java runtime older than
   17 fails with `UnsupportedClassVersionError`; pin `1.17` instead.
-* `Indexed`, `TaggedValue` and `Transition` are records, and so are final. The `getX()` accessors remain, and the
-  record accessors are added.
-* `Seq` is a sealed interface, so you can no longer implement it. `Seq.empty()` returns a shared instance, and
-  `Seq.toString()` handles null elements.
+* `Indexed` and `TaggedValue` are records, and so are final. The `getX()` accessors remain, and the record
+  accessors are added.
+* `Transition` is still a final class with a private constructor, as in 1.x. It gains `newState()` and `outputs()`
+  alongside `getNewState()` and `getOutputs()`, and a `toString()` that shows the new state without touching the
+  outputs stream. It does not override `equals` or `hashCode`.
+* `Seq` is a sealed interface, so you can no longer implement it. Its two implementations are public:
+  `Seq.Empty`, a final class with a single instance (`Seq.empty()`), and the record `Seq.Cons(head, tail)`. A `Seq`
+  can be taken apart with `instanceof Seq.Cons<T> cons`, or on Java 21+ with an exhaustive `switch` over
+  `Seq.Empty` and `Seq.Cons(var head, var tail)`. `Seq.toString()` handles null elements.
+* `Seq.of(Collection)` keeps the collection's iteration order, as `Seq.of(List)` and `Seq.of(T...)` do. In 1.x it
+  gave the reverse of the iteration order. `Seq.of(Stream)` and `Streamable.toSeq()` are unchanged: they give the
+  reverse of the stream's encounter order.
 * `MapStream.takeWhile` and `MapStream.dropWhile` return a `MapStream`.
 * `StreamUtils.unfold` no longer calls the generator one step ahead of consumption.
 * Every package is `@NullMarked` ([JSpecify](https://jspecify.dev)), and there is a new compile-scope dependency,
@@ -32,6 +40,20 @@ Earlier history is in git.
 * `Statefully.findLastMatching` and `LastMatchingFinderStateMachine.apply` reject null items with
   `NullPointerException`. Before, a null item was passed to the condition.
 * The `NonUniqueValueException` message reads "Duplicate values found: ..." (the typo is fixed).
+
+### Wider parameter types
+
+Public methods in `protonpack` take their function, comparator, collection and (where the implementation allows)
+stream parameters with `? super` and `? extends` wildcards, as the JDK and `protonpack-gatherers` do. For example
+`StreamUtils.zip` takes a `BiFunction<? super L, ? super R, ? extends O>`, `StreamUtils.takeWhileInclusive` a
+`Predicate<? super T>`, and `Statefully.transform` a `Stream<? extends I>` and a
+`StateMachine<S, ? super I, ? extends O>`. `StreamGatherers.stateful` takes a `StateMachine<S, ? super I, ? extends O>`.
+
+Wildcards do not change erased signatures, so this is binary compatible: code compiled against 1.x runs against
+2.0 without recompiling. Calls that compiled against 1.16 still compile. The one exception is a class that implements
+`Streamable` and overrides one of the default methods `forEach`, `forEachOrdered`, `collect`, `concat`, `transform`,
+`flatMap` or the three-argument `reduce`: its override no longer matches the wider parameter type, and must be
+changed to match (for example `forEach(Consumer<? super T>)`).
 
 ### Deprecated
 

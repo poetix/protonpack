@@ -57,7 +57,7 @@ public final class CompletableFutures {
 
     private sealed interface FutureReducer<T extends @Nullable Object, A extends @Nullable Object> permits SingleFutureReducer, CombinedFutureReducer {
 
-        static <T extends @Nullable Object, A extends @Nullable Object> FutureReducer<T, A> of(A identity, BiFunction<T, A, A> reducer, BinaryOperator<A> combiner) {
+        static <T extends @Nullable Object, A extends @Nullable Object> FutureReducer<T, A> of(A identity, BiFunction<? super T, ? super A, ? extends A> reducer, BinaryOperator<A> combiner) {
             return new SingleFutureReducer<>(identity, reducer, combiner);
         }
 
@@ -77,10 +77,10 @@ public final class CompletableFutures {
         private @Nullable Throwable exception;
 
         private A accumulator;
-        private final BiFunction<T, A, A> reducer;
+        private final BiFunction<? super T, ? super A, ? extends A> reducer;
         private final BinaryOperator<A> combiner;
 
-        private SingleFutureReducer(A accumulator, BiFunction<T, A, A> reducer, BinaryOperator<A> combiner) {
+        private SingleFutureReducer(A accumulator, BiFunction<? super T, ? super A, ? extends A> reducer, BinaryOperator<A> combiner) {
             this.accumulator = accumulator;
             this.reducer = reducer;
             this.combiner = combiner;
@@ -199,7 +199,7 @@ public final class CompletableFutures {
      * @return A future which completes with the accumulated result, or fails if any future in the stream fails.
      */
     public static <T extends @Nullable Object, A extends @Nullable Object> Collector<CompletableFuture<T>, ?, CompletableFuture<A>> toFuture(
-            Supplier<A> identitySupplier, BiFunction<T, A, A> reducer, BinaryOperator<A> combiner) {
+            Supplier<? extends A> identitySupplier, BiFunction<? super T, ? super A, ? extends A> reducer, BinaryOperator<A> combiner) {
         Objects.requireNonNull(identitySupplier, "identitySupplier must not be null");
         Objects.requireNonNull(reducer, "reducer must not be null");
         Objects.requireNonNull(combiner, "combiner must not be null");
@@ -219,13 +219,13 @@ public final class CompletableFutures {
      * @return A future which completes with the transformed result, or fails if any future in the stream fails.
      */
     public static <T extends @Nullable Object, A extends @Nullable Object, R extends @Nullable Object> Collector<CompletableFuture<T>, ?, CompletableFuture<R>> toFuture(
-            Supplier<A> identitySupplier, BiFunction<T, A, A> reducer, BinaryOperator<A> combiner, Function<? super A, ? extends R> completer) {
+            Supplier<? extends A> identitySupplier, BiFunction<? super T, ? super A, ? extends A> reducer, BinaryOperator<A> combiner, Function<? super A, ? extends R> completer) {
         Objects.requireNonNull(identitySupplier, "identitySupplier must not be null");
         Objects.requireNonNull(reducer, "reducer must not be null");
         Objects.requireNonNull(combiner, "combiner must not be null");
         Objects.requireNonNull(completer, "completer must not be null");
         return Collector.of(
-                    () -> FutureReducer.of(identitySupplier.get(), reducer, combiner),
+                    () -> FutureReducer.<T, A>of(identitySupplier.get(), reducer, combiner),
                     FutureReducer::addFuture,
                     FutureReducer::combine,
                     fr -> fr.complete().thenApply(completer));

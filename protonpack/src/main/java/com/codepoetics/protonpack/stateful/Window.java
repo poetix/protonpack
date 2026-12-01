@@ -30,7 +30,7 @@ record Window<T extends @Nullable Object>(int size, int count, int index, List<T
     return new Window<>(size, newCount, newIndex, newContents);
   }
 
-  <R> Stream<R> reduce(Function<Stream<T>, R> reducer) {
+  <R> Stream<R> reduce(Function<? super Stream<T>, ? extends R> reducer) {
     if (count < size) {
       return Stream.empty();
     }

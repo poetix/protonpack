@@ -11,13 +11,13 @@ import org.jspecify.annotations.Nullable;
 
 final class AggregatingSpliterator<I extends @Nullable Object> implements Spliterator<List<I>> {
 
-    private final Spliterator<I> source;
-    private final BiPredicate<List<I>, I> condition;
+    private final Spliterator<? extends I> source;
+    private final BiPredicate<? super List<I>, ? super I> condition;
     private boolean wasSameSlide;
 
     private List<I> currentSlide = new ArrayList<>();
 
-    AggregatingSpliterator(Spliterator<I> source, BiPredicate<List<I>, I> predicate) {
+    AggregatingSpliterator(Spliterator<? extends I> source, BiPredicate<? super List<I>, ? super I> predicate) {
         this.source = source;
         this.condition = predicate;
     }

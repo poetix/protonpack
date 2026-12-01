@@ -33,7 +33,7 @@ public record Indexed<T extends @Nullable Object>(long index, T value) {
      * @param <U> New indexed value type.
      * @return A function that transforms one indexed value to another, keeping the same index.
      */
-    public static <T extends @Nullable Object, U extends @Nullable Object> Function<Indexed<T>, Indexed<U>> mapping(Function<T, U> mapper) {
+    public static <T extends @Nullable Object, U extends @Nullable Object> Function<Indexed<T>, Indexed<U>> mapping(Function<? super T, ? extends U> mapper) {
         Objects.requireNonNull(mapper, "mapper must not be null");
         return i -> i.map(mapper);
     }
@@ -44,7 +44,7 @@ public record Indexed<T extends @Nullable Object>(long index, T value) {
      * @param <U> The element type of the new indexed value.
      * @return A new indexed element of the transformed value and the same index.
      */
-    public <U extends @Nullable Object> Indexed<U> map(Function<T, U> mapper) {
+    public <U extends @Nullable Object> Indexed<U> map(Function<? super T, ? extends U> mapper) {
         Objects.requireNonNull(mapper, "mapper must not be null");
         return new Indexed<>(index, mapper.apply(value));
     }
