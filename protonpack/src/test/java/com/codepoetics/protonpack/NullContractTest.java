@@ -295,8 +295,25 @@ class NullContractTest {
         return !(m.getName().equals("equals") && m.getParameterCount() == 1);
     }
 
+    /**
+     * The annotated parameter types of a method or constructor. For a record's canonical constructor these come
+     * from the record components: on a Java 17 runtime, reflection gives an explicit compact constructor's
+     * parameters their erased types, which hides a {@code T extends @Nullable Object} bound.
+     */
+    private static AnnotatedType[] annotatedParameterTypes(Executable method) {
+        Class<?> owner = method.getDeclaringClass();
+        if (method instanceof Constructor<?> && owner.isRecord()) {
+            var components = owner.getRecordComponents();
+            Class<?>[] componentTypes = Stream.of(components).map(c -> c.getType()).toArray(Class<?>[]::new);
+            if (java.util.Arrays.equals(componentTypes, method.getParameterTypes())) {
+                return Stream.of(components).map(c -> c.getAnnotatedType()).toArray(AnnotatedType[]::new);
+            }
+        }
+        return method.getAnnotatedParameterTypes();
+    }
+
     private static void addCases(List<DynamicTest> tests, Executable method, @Nullable Supplier<Object> instance) {
-        AnnotatedType[] types = method.getAnnotatedParameterTypes();
+        AnnotatedType[] types = annotatedParameterTypes(method);
         Parameter[] params = method.getParameters();
         for (int i = 0; i < types.length; i++) {
             if (params[i].getType().isPrimitive() || isNullable(types[i])) {
