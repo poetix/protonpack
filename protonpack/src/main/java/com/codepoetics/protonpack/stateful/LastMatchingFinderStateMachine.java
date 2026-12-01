@@ -23,9 +23,21 @@ public final class LastMatchingFinderStateMachine<T> implements StateMachine<@Nu
     this.condition = condition;
   }
 
+  /**
+   * Records {@code item} as the match so far if it meets the condition; otherwise outputs the match so far, if any,
+   * and moves to the terminal state. The terminal state ({@code null}) is final: once in it, the machine stays there
+   * and outputs nothing more, whatever the item.
+   * @param state The match so far, or null if the machine is in its terminal state.
+   * @param item The item to test.
+   * @return The transition.
+   * @throws NullPointerException if {@code item} is null.
+   */
   @Override
   public Transition<@Nullable Supplier<Stream<T>>, T> apply(@Nullable Supplier<Stream<T>> state, T item) {
-    Objects.requireNonNull(state, "state must not be null");
+    Objects.requireNonNull(item, "item must not be null");
+    if (state == null) {
+      return Transition.to(null);
+    }
     return condition.test(item)
         ? Transition.to(() -> Stream.of(item))
         : Transition.to(null, state.get());

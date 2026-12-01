@@ -1,15 +1,16 @@
 protonpack-gatherers
 ====================
 
-Protonpack's single-stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), for Java 25 and later.
+Protonpack's stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), for Java 25 and later; `zipWith` also reads a second source while it runs. Gatherers became final in Java 24, and this module is compiled for Java 25, so on Java 17-23
+(including the Java 21 LTS) you cannot use it: use `StreamUtils` from `protonpack` alone.
 
 `StreamUtils` in the main `protonpack` artifact takes a whole stream and returns a new one, so you have to
 wrap the pipeline around it:
 
 ```java
-List<List<Integer>> runs = StreamUtils.groupRuns(
+List<List<Integer>> runs = StreamUtils.<Integer>groupRuns(  // javac cannot infer Integer through the nested map
         Stream.of(1, 1, 2, 3, 3).map(i -> i * 10))
-    .toList();
+    .toList();  // [[10, 10], [20], [30, 30]]
 ```
 
 `StreamGatherers` provides the same operations as `Gatherer`s, which you pass to `Stream.gather` at any point
@@ -42,11 +43,13 @@ import com.codepoetics.protonpack.gatherers.StreamGatherers;
 
 ## Operations
 
-Each gatherer behaves the same as the `StreamUtils` method of the same name. The test suite checks this by
-running every gatherer and its `StreamUtils` counterpart over the same inputs and comparing the results.
+Each gatherer behaves the same as the `StreamUtils` method of the same name, with one difference:
+`StreamGatherers.groupRuns(comparator)` accepts null elements if the comparator does, where
+`StreamUtils.groupRuns` rejects them. The test suite checks the rest by running every gatherer and its
+`StreamUtils` counterpart over the same inputs and comparing the results.
 
 | Gatherer | Output | What it does |
-|---|---|---|
+| --- | --- | --- |
 | `takeWhileInclusive(p)` | `T` | Passes elements on while `p` holds, then passes on the first element that fails `p`, and stops. |
 | `takeUntil(p)` | `T` | Passes elements on until one matches `p`, then stops without passing that one on. |
 | `takeUntilInclusive(p)` | `T` | As `takeUntil`, but also passes on the element that matched. |
@@ -61,17 +64,20 @@ running every gatherer and its `StreamUtils` counterpart over the same inputs an
 | `groupRuns()` / `groupRuns(comparator)` | `List<T>` | Groups runs of consecutive equal elements, by natural order or by the comparator. |
 | `zipWithIndex()` | `Indexed<T>` | Pairs each element with its position, counting from zero. |
 | `stateful(stateMachine)` | `O` | Feeds each element to a `StateMachine` and passes on its outputs. |
+| `zipWith(other, combiner)` | `R` | Pairs each element with the next element of `other` (a `Stream` or an `Iterable`) and passes on `combiner.apply(element, otherElement)`. See [zipWith](#zipwith). |
 
 Some `StreamUtils` operations have no gatherer, because the JDK already covers them:
 
 | `StreamUtils` | Use instead |
-|---|---|
+| --- | --- |
 | `takeWhile` | `Stream.takeWhile` |
 | `skipWhile` | `Stream.dropWhile` |
 | `aggregate(stream, size)` (fixed-size groups) | `Gatherers.windowFixed(size)` |
 
-Operations that combine several streams (`zip`, `interleave`, `merge`) can't be written as gatherers, since a
-gatherer only sees one stream. They remain in `StreamUtils`.
+`zip` has the gatherer `zipWith`. `interleave` and `merge` have no gatherer yet and remain in `StreamUtils`.
+
+`windowed(n)` is not the same as the JDK's `Gatherers.windowSliding(n)` for a stream shorter than `n`:
+`windowed` emits no window, and `windowSliding` emits one partial window.
 
 ## Examples
 
@@ -118,6 +124,26 @@ if (indexed.getLast() instanceof Indexed<String>(long index, String value)) {
     System.out.println(index + ": " + value);  // 1: b
 }
 ```
+
+### zipWith
+
+`zipWith` pairs each element of the stream with the next element of another source, and ends when either
+runs out, so either side may be infinite:
+
+```java
+List<String> labelled = Stream.of("a", "b", "c")
+        .gather(StreamGatherers.zipWith(List.of(1, 2), (letter, n) -> letter + n))
+        .toList();  // [a1, b2]
+```
+
+* An element of the other source is read only when an element of the stream has arrived to pair it with. If the
+  other source runs out first, the one stream element that found no partner has already been consumed, and is
+  discarded.
+* The `Iterable` overload calls `spliterator()` on the iterable at the start of each evaluation, so the gatherer
+  is reusable as long as the iterable can be traversed more than once, as a collection can. An iterable that can
+  only be traversed once supports one evaluation only.
+* The `Stream` overload can be used for one evaluation only. A second use throws `IllegalStateException`. The
+  gatherer does not close the other stream, so if it holds resources (a file, for example), close it yourself.
 
 ### Running a state machine
 

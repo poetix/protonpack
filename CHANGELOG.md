@@ -1,0 +1,87 @@
+# Changelog
+
+Earlier history is in git.
+
+## 2.0 (unreleased)
+
+2.0 requires Java 17. It is published as two artifacts: `protonpack` (Java 17+) and the new
+`protonpack-gatherers` (Java 25+). Java 8-16 users stay on the 1.x line (1.17, below).
+
+### Breaking and behaviour changes
+
+* Requires Java 17. `protonpack` is a named JPMS module, `com.codepoetics.protonpack`. Compiling against 2.0 with a
+  `javac` older than 17 fails with `class file has wrong version 61.0`, and running it on a Java runtime older than
+  17 fails with `UnsupportedClassVersionError`; pin `1.17` instead.
+* `Indexed`, `TaggedValue` and `Transition` are records, and so are final. The `getX()` accessors remain, and the
+  record accessors are added.
+* `Seq` is a sealed interface, so you can no longer implement it. `Seq.empty()` returns a shared instance, and
+  `Seq.toString()` handles null elements.
+* `MapStream.takeWhile` and `MapStream.dropWhile` return a `MapStream`.
+* `StreamUtils.unfold` no longer calls the generator one step ahead of consumption.
+* Every package is `@NullMarked` ([JSpecify](https://jspecify.dev)), and there is a new compile-scope dependency,
+  `org.jspecify:jspecify` (1.x had no dependencies). Kotlin and nullness checkers now see precise nullability, which
+  can produce new compile errors or warnings in calling code.
+* Public methods throw `NullPointerException` with the message `<param> must not be null`, when called, for a null
+  argument that is not marked `@Nullable`.
+* New argument validation, throwing `IllegalArgumentException` when the method is called:
+  * `StreamUtils.windowed` with a non-positive `windowSize` or `skip`. Before, `skip <= 0` repeated the first window
+    forever and `windowSize <= 0` gave an empty stream.
+  * `StreamUtils.cycle()` with no items. Before, it threw `ArrayIndexOutOfBoundsException` when the stream was consumed.
+  * `StateMachines.windowingStateMachine` and `Statefully.window` with a non-positive size.
+* `StreamUtils.groupRuns` rejects null elements with a clear message.
+* `Statefully.findLastMatching` and `LastMatchingFinderStateMachine.apply` reject null items with
+  `NullPointerException`. Before, a null item was passed to the condition.
+* The `NonUniqueValueException` message reads "Duplicate values found: ..." (the typo is fixed).
+
+### Deprecated
+
+These forward to JDK methods:
+
+| Deprecated | Use instead |
+| --- | --- |
+| `StreamUtils.takeWhile` | `Stream.takeWhile` |
+| `StreamUtils.skipWhile` | `Stream.dropWhile` |
+| `StreamUtils.ofSingleNullable`, `StreamUtils.streamNullable` | `Stream.ofNullable` |
+| `StreamUtils.stream(Optional)` | `Optional.stream()` |
+
+The `StreamUtils` take and skip methods always return a sequential stream, even from a parallel source (as in 1.x).
+The JDK methods keep a parallel stream parallel.
+
+### Added
+
+* `protonpack-gatherers` (Java 25+, module `com.codepoetics.protonpack.gatherers`, depends on `protonpack`), with
+  `StreamGatherers`: `takeWhileInclusive`, `takeUntil`, `takeUntilInclusive`, `skipWhileInclusive`, `skipUntil`,
+  `skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex`, `stateful`,
+  and `zipWith` (taking a `Stream` or an `Iterable`).
+* Javadoc on the whole public API.
+
+### Fixed
+
+* `CompletableFutures.toFutureList()` on an empty stream completes with an empty list. Before, the future never
+  completed.
+* The spliterator behind `aggregate` and `aggregateOnListCondition` returns `true` from `tryAdvance` when it emits
+  the final group.
+* Spliterator characteristics are corrected. `windowed`, `aggregate` and `groupRuns` report `ORDERED` when the source
+  is ordered and never `SORTED`; zipped streams are `SIZED` when all their sources are; `interleave` and `merge` no
+  longer report wrong characteristics.
+
+### Build
+
+* The build needs Maven 3.9+ and JDK 21 or later (Error Prone, which runs NullAway, needs 21). With JDK 25 or later
+  it also builds `protonpack-gatherers`.
+* NullAway checks the main sources in JSpecify mode and a nullness error fails the build.
+* A reflective `NullContractTest` in each module checks that public methods reject null arguments.
+* `-Dprotonpack.test.jvm=/path/to/jdk17/bin/java` runs the `protonpack` tests on another JVM. CI builds on JDK 21 and
+  25 and runs the `protonpack` tests on 17.
+* Releases go to Maven Central through the Central Portal (`mvn -Prelease deploy`).
+
+## 1.17 (unreleased)
+
+For Java 8-16. Maintained on the [`1.x` branch](https://github.com/poetix/protonpack/tree/1.x), with the same
+coordinates as 2.0: `com.codepoetics:protonpack:1.17`. It is the 1.16 code plus:
+
+* Nullness annotations and null-argument checks.
+* The `toFutureList` fix for empty streams.
+* The spliterator characteristics fixes.
+* The `aggregate` `tryAdvance` fix.
+* The `NonUniqueValueException` message typo fix.

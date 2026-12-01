@@ -21,3 +21,6 @@ target/
 *.iml
 .idea/
 .vscode/
+
+# Claude Code worktrees
+.claude/worktrees/

@@ -17,53 +17,63 @@ A small collection of `Stream` utilities for Java. Protonpack provides the follo
 * `unique` and `CompletableFuture` collectors
 * stateful traversal with `StateMachine`s
 
-For full API documentation, see (http://poetix.github.io/protonpack).
+For API documentation, see [javadoc.io](https://javadoc.io/doc/com.codepoetics/protonpack)
+(and [protonpack-gatherers](https://javadoc.io/doc/com.codepoetics/protonpack-gatherers)).
 
 ## Which artifact?
 
-Protonpack 2.0 is published as three artifacts. The first two have the same packages and API, so you can switch
-between them without changing code.
-
 | Artifact | Runs on | What it is |
-|---|---|---|
-| `protonpack` | Java 17+ | Main artifact. Written in modern Java (records, sealed types) and delegates to JDK stream operations where they exist. A named JPMS module, `com.codepoetics.protonpack`. |
-| `protonpack-jdk8` | Java 8+ | The same API, compiled for Java 8. Use this if you still need to support Java 8–16. |
-| `protonpack-gatherers` | Java 25+ | Protonpack's operations as [Stream Gatherers](https://openjdk.org/jeps/485), so they can go in the middle of a pipeline. Depends on `protonpack`. |
+| --- | --- | --- |
+| `com.codepoetics:protonpack:2.0` | Java 17+ | Main artifact. Written in modern Java (records, sealed types) and delegates to JDK stream operations where they exist. A named JPMS module, `com.codepoetics.protonpack`. |
+| `com.codepoetics:protonpack-gatherers:2.0` | Java 25+ | Protonpack's stream operations as [Stream Gatherers](https://openjdk.org/jeps/485), so they can go in the middle of a pipeline; `zipWith` also reads a second source while it runs. Depends on `protonpack`. A named module, `com.codepoetics.protonpack.gatherers`. |
+| `com.codepoetics:protonpack:1.17` | Java 8-16 | The 1.x line, maintained on the [`1.x` branch](https://github.com/poetix/protonpack/tree/1.x). Same coordinates as 2.0. |
+
+Gatherers became final in Java 24, so on Java 17-23 (including the Java 21 LTS) use `protonpack` alone.
 
 ```xml
 <dependency>
     <groupId>com.codepoetics</groupId>
-    <artifactId>protonpack</artifactId>       <!-- or protonpack-jdk8, or protonpack-gatherers -->
+    <artifactId>protonpack</artifactId>       <!-- or protonpack-gatherers -->
     <version>2.0</version>
 </dependency>
 ```
 
 ### Upgrading from 1.x
 
-* On Java 8–16: depend on `protonpack-jdk8` instead of `protonpack`. Apart from the null handling described
-  below, nothing else changes.
-* On Java 17+: bump `protonpack` to 2.0. Code that compiled against 1.x should compile and run unchanged
-  (the 1.x test suite runs against both artifacts). The differences:
-  * `Indexed`, `TaggedValue` and `Transition` are now records. The `getX()` accessors are still there, and
-    the record accessors (`index()`, `value()`, ...) have been added.
-  * `Seq` is a sealed interface, so you can no longer implement it yourself.
+* **On Java 8-16, stay on 1.x**: depend on `com.codepoetics:protonpack:1.17`. It is the 1.16 code plus bug fixes,
+  nullness annotations and null-argument checks. 2.0 is compiled for Java 17 (class file version 61): compiling
+  against it with an older `javac` fails with `class file has wrong version 61.0`, and running it on an older Java
+  runtime fails with `UnsupportedClassVersionError`. Pin 1.17 if you see either.
+* **On Java 17+, bump `protonpack` to 2.0.** The main differences:
+  * `Indexed`, `TaggedValue` and `Transition` are now records, and so are final. The `getX()` accessors are still
+    there, and the record accessors (`index()`, `value()`, ...) have been added.
+  * `Seq` is a sealed interface, so you can no longer implement it.
   * `MapStream.takeWhile` and `MapStream.dropWhile` return a `MapStream`.
-  * `StreamUtils.unfold` no longer calls the generator one extra time ahead of the element being consumed.
-  * `StreamUtils` methods that only forward to a JDK method are deprecated in `protonpack` (they are not
-    deprecated in `protonpack-jdk8`, where Java 8 has no equivalent):
+  * `StreamUtils.unfold` no longer calls the generator one step ahead of the element being consumed.
+  * `StreamUtils.windowed` throws `IllegalArgumentException` for a non-positive `windowSize` or `skip`;
+    `StreamUtils.cycle()` with no items and `StateMachines.windowingStateMachine`/`Statefully.window` with a
+    non-positive size do the same. Before, these gave an infinite stream, an empty stream or a later exception.
+  * `StreamUtils` methods that only forward to a JDK method are deprecated:
 
     | Deprecated | Use instead |
-    |---|---|
+    | --- | --- |
     | `StreamUtils.takeWhile(stream, p)` | `stream.takeWhile(p)` |
     | `StreamUtils.skipWhile(stream, p)` | `stream.dropWhile(p)` |
     | `StreamUtils.ofSingleNullable(x)`, `StreamUtils.streamNullable(x)` | `Stream.ofNullable(x)` |
     | `StreamUtils.stream(optional)` | `optional.stream()` |
-* In both artifacts, the API is annotated for nullness with [JSpecify](https://jspecify.dev): every package is
-  `@NullMarked`, and parameters, return values and type variables that may be null are marked `@Nullable`.
-  Kotlin and nullness checkers such as NullAway read these annotations. Public methods now reject a `null`
-  argument that is not marked `@Nullable`: they throw `NullPointerException` with a message naming the parameter
-  (for example `source must not be null`) when called, not later when the stream is consumed. Stream elements
-  can still be null wherever 1.x allowed them.
+
+    All eight `StreamUtils` take and skip methods (`takeWhile`, `takeWhileInclusive`, `takeUntil`,
+    `takeUntilInclusive` and their `skip` counterparts), deprecated or not, always return a sequential stream, even
+    from a parallel source, as in 1.x. The JDK methods keep a parallel stream parallel.
+  * The API is annotated for nullness with [JSpecify](https://jspecify.dev): every package is `@NullMarked`, and
+    parameters, return values and type variables that may be null are marked `@Nullable`. This adds a compile-scope
+    dependency, `org.jspecify:jspecify` (1.x had none). Kotlin and nullness checkers such as NullAway read the
+    annotations, so they can report new errors or warnings in code that calls protonpack. Public methods now reject a
+    `null` argument that is not marked `@Nullable`: they throw `NullPointerException` with a message naming the
+    parameter (for example `source must not be null`) when called, not later when the stream is consumed. Stream
+    elements can still be null wherever 1.x allowed them.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full list, including bug fixes.
 
 ## Gatherers (Java 25+)
 
@@ -82,16 +92,26 @@ List<Indexed<String>> indexed = names.stream()
 ```
 
 Available: `takeWhileInclusive`, `takeUntil`, `takeUntilInclusive`, `skipWhileInclusive`, `skipUntil`,
-`skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex` and
-`stateful` (runs a `StateMachine`). Each behaves like the `StreamUtils` method of the same name. For plain
-`takeWhile`/`skipWhile` use `Stream.takeWhile`/`Stream.dropWhile`, and for fixed-size `aggregate` use
-`Gatherers.windowFixed`. Operations that combine several streams (`zip`, `interleave`, `merge`) can't be
-gatherers and stay in `StreamUtils`.
+`skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex`, `stateful`
+(runs a `StateMachine`) and `zipWith`, which zips the stream with a `Stream` or `Iterable`:
+
+```java
+List<String> labelled = Stream.of("a", "b", "c")
+        .gather(StreamGatherers.zipWith(List.of(1, 2), (letter, n) -> letter + n))
+        .toList();  // [a1, b2]
+```
+
+Each gatherer behaves like the `StreamUtils` method of the same name, with one difference:
+`StreamGatherers.groupRuns(comparator)` accepts null elements if the comparator does, where
+`StreamUtils.groupRuns` rejects them. For plain `takeWhile`/`skipWhile` use `Stream.takeWhile`/`Stream.dropWhile`,
+and for fixed-size `aggregate` use `Gatherers.windowFixed`. `interleave` and `merge` have no gatherer and stay in
+`StreamUtils`; `StreamUtils.zip` remains for combining streams outside a pipeline. See the
+[protonpack-gatherers README](protonpack-gatherers/README.md) for details.
 
 ## takeWhile
 
 Takes elements from the stream while the supplied condition is met. ```takeUntil``` does the same, but with the condition negated.
-On Java 9 and later, use `Stream.takeWhile` instead of `StreamUtils.takeWhile`, which is deprecated in the `protonpack` artifact.
+Use `Stream.takeWhile` instead of `StreamUtils.takeWhile`, which is deprecated.
 
 ```java
 Stream<Integer> infiniteInts = Stream.iterate(0, i -> i + 1);
@@ -104,7 +124,7 @@ assertThat(finiteInts.collect(Collectors.toList()),
 ## skipWhile
 
 Skips elements from the stream while the supplied condition is met. ```skipUntil``` does the same, but with the condition negated.
-On Java 9 and later, use `Stream.dropWhile` instead of `StreamUtils.skipWhile`, which is deprecated in the `protonpack` artifact.
+Use `Stream.dropWhile` instead of `StreamUtils.skipWhile`, which is deprecated.
 
 ```java
 Stream<Integer> ints = Stream.of(1,2,3,4,5,6,7,8,9,10);
@@ -156,8 +176,8 @@ Transforms a source type into a stream
 Stream<Item> items = idStream.flatMap(id -> StreamUtils.stream(fetchItem(id)));
 ```
 
-On Java 9 and later, use `Optional.stream()` instead: `idStream.flatMap(id -> fetchItem(id).stream())`.
-`StreamUtils.stream(Optional)` is deprecated in the `protonpack` artifact.
+Use `Optional.stream()` instead: `idStream.flatMap(id -> fetchItem(id).stream())`.
+`StreamUtils.stream(Optional)` is deprecated.
 
 ## Streamable<T>
 
@@ -194,22 +214,22 @@ assertThat(
 
 ## Building
 
-The build needs Maven 3.9+ and JDK 21 or later, because Error Prone (which runs NullAway) needs JDK 21. The artifacts
-still target Java 8 and Java 17. With JDK 25 or later the build also includes `protonpack-gatherers`.
+The build needs Maven 3.9+ and JDK 21 or later, because Error Prone (which runs NullAway) needs JDK 21. `protonpack`
+targets Java 17. With JDK 25 or later the build also includes `protonpack-gatherers`, which targets Java 25.
 
 ```sh
 mvn verify
 ```
 
-Each module's tests run on the JDK that runs Maven unless you say otherwise. To test each artifact on the
-oldest Java it supports, point the tests at those JVMs:
+The tests run on the JDK that runs Maven unless you say otherwise. To run the `protonpack` tests on the oldest
+Java it supports, point them at a JDK 17:
 
 ```sh
-mvn verify -Dprotonpack-jdk8.test.jvm=/path/to/jdk8/bin/java -Dprotonpack.test.jvm=/path/to/jdk17/bin/java
+mvn verify -Dprotonpack.test.jvm=/path/to/jdk17/bin/java
 ```
 
-`protonpack-jdk8` holds the shared test suite (Java 8 source). The `protonpack` module runs that suite against its own
-classes, so the two artifacts stay API- and binary-compatible. Tests for the newer API live in each module.
+CI builds on JDK 21 and 25 and runs the `protonpack` tests on 17. The `protonpack-gatherers` tests always run on
+the JDK that runs Maven (25 or later).
 
 ### Nullness
 
@@ -225,10 +245,14 @@ mode as they compile: a nullness error fails the build. The conventions are:
   `Objects.requireNonNull(param, "param must not be null")` before doing anything else. Private and
   package-private methods assume their callers have already done this.
 
+`NullContractTest`, in each module, enforces the last rule: it uses reflection to call every public method with
+each non-`@Nullable` reference parameter set to null, and fails if the call does not throw
+`NullPointerException` with the message `<param> must not be null`.
+
 ## Releasing
 
 Releases go to Maven Central through the [Central Portal](https://central.sonatype.com/). Build them with JDK 25+,
-so that every module is included:
+so that both `protonpack` and `protonpack-gatherers` are included:
 
 ```sh
 mvn -Prelease deploy
