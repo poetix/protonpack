@@ -33,15 +33,6 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- The Java 8 module's test suite, compiled against the Java 8 API and run here against
-             this module's classes: checks that this artifact is a binary-compatible drop-in. -->
-        <dependency>
-            <groupId>com.codepoetics</groupId>
-            <artifactId>protonpack-jdk8</artifactId>
-            <version>${project.version}</version>
-            <type>test-jar</type>
-            <scope>test</scope>
-        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -59,14 +50,20 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <dependenciesToScan>
-                        <dependency>com.codepoetics:protonpack-jdk8:test-jar:tests</dependency>
-                    </dependenciesToScan>
-                    <!-- The shared tests live in this module's packages but outside the module. -->
-                    <useModulePath>false</useModulePath>
-                </configuration>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <!-- Tests are compiled into the module (module-info is in main), so public test classes
+                             would trip the module-API lints: they are not API. -->
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <compilerArgs combine.children="append">
+                                <arg>-Xlint:-exports</arg>
+                                <arg>-Xlint:-missing-explicit-ctor</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

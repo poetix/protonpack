@@ -19,8 +19,8 @@ import static org.hamcrest.Matchers.instanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Tests for API that exists only in the Java 17 artifact. The shared API contract is tested by
- * protonpack-jdk8's suite, which this module also runs.
+ * Tests for API that is new in protonpack 2.0. The API carried over from protonpack 1.x is tested by
+ * the other test classes in this module.
  */
 class ModernApiTest {
 

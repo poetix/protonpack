@@ -24,7 +24,7 @@ public record TaggedValue<S extends @Nullable Object, T extends @Nullable Object
   }
 
   /**
-   * Gets the tag. Same as {@link #tag()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the tag. Same as {@link #tag()}; kept for compatibility with protonpack 1.x.
    * @return The tag.
    */
   public S getTag() {
@@ -32,7 +32,7 @@ public record TaggedValue<S extends @Nullable Object, T extends @Nullable Object
   }
 
   /**
-   * Gets the tagged value. Same as {@link #value()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the tagged value. Same as {@link #value()}; kept for compatibility with protonpack 1.x.
    * @return The tagged value.
    */
   public T getValue() {

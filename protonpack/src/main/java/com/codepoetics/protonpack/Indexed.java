@@ -50,7 +50,7 @@ public record Indexed<T extends @Nullable Object>(long index, T value) {
     }
 
     /**
-     * Gets the index of the value. Same as {@link #index()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
+     * Gets the index of the value. Same as {@link #index()}; kept for compatibility with protonpack 1.x.
      * @return The index of the value.
      */
     public long getIndex() {
@@ -58,7 +58,7 @@ public record Indexed<T extends @Nullable Object>(long index, T value) {
     }
 
     /**
-     * Gets the value. Same as {@link #value()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
+     * Gets the value. Same as {@link #value()}; kept for compatibility with protonpack 1.x.
      * @return The value indexed.
      */
     public T getValue() {

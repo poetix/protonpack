@@ -26,15 +26,13 @@ jobs:
           distribution: temurin
           # The last version listed becomes the default JAVA_HOME.
           java-version: |
-            8
             17
             ${{ matrix.java }}
           cache: maven
 
-      - name: Build and test (protonpack-jdk8 tests run on Java 8, protonpack tests on Java 17)
+      - name: Build and test (protonpack tests run on Java 17)
         run: >-
           mvn -B -ntp verify
-          -Dprotonpack-jdk8.test.jvm="$JAVA_HOME_8_X64/bin/java"
           -Dprotonpack.test.jvm="$JAVA_HOME_17_X64/bin/java"
 
       - name: Check javadoc (every public element documented, no doclint warnings)

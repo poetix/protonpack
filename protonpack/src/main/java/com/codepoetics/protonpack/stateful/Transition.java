@@ -51,7 +51,7 @@ public record Transition<S extends @Nullable Object, O extends @Nullable Object>
   }
 
   /**
-   * Gets the state to transition to. Same as {@link #newState()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the state to transition to. Same as {@link #newState()}; kept for compatibility with protonpack 1.x.
    * @return The new state to transition to.
    */
   public S getNewState() {
@@ -59,7 +59,7 @@ public record Transition<S extends @Nullable Object, O extends @Nullable Object>
   }
 
   /**
-   * Gets the outputs from the transition. Same as {@link #outputs()}; kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * Gets the outputs from the transition. Same as {@link #outputs()}; kept for compatibility with protonpack 1.x.
    * @return The outputs from the transition.
    */
   public Stream<O> getOutputs() {
