@@ -25,10 +25,13 @@ public final class CollectorUtils {
      * @param <T> The type of each item.
      * @param <Y> The type of the projected value to compare on.
      * @return The collector.
+     * @deprecated Use {@link Collectors#maxBy(Comparator)} with {@link Comparator#comparing(Function)}:
+     * {@code Collectors.maxBy(Comparator.comparing(projection))}.
      */
+    @Deprecated(since = "2.0")
     public static <T, Y extends Comparable<? super Y>> Collector<T, ?, Optional<T>> maxBy(Function<? super T, ? extends Y> projection) {
         Objects.requireNonNull(projection, "projection must not be null");
-        return maxBy(projection, Comparable::compareTo);
+        return Collectors.maxBy(Comparator.comparing(projection));
     }
 
     /**
@@ -39,7 +42,10 @@ public final class CollectorUtils {
      * @param <T> The type of each item.
      * @param <Y> The type of the projected value to compare on.
      * @return The collector.
+     * @deprecated Use {@link Collectors#maxBy(Comparator)} with {@link Comparator#comparing(Function, Comparator)}:
+     * {@code Collectors.maxBy(Comparator.comparing(projection, comparator))}.
      */
+    @Deprecated(since = "2.0")
     public static <T, Y> Collector<T, ?, Optional<T>>
     maxBy(Function<? super T, ? extends Y> projection, Comparator<? super Y> comparator) {
         Objects.requireNonNull(projection, "projection must not be null");
@@ -58,10 +64,13 @@ public final class CollectorUtils {
      * @param <T> The type of each item.
      * @param <Y> The type of the projected value to compare on.
      * @return The collector.
+     * @deprecated Use {@link Collectors#minBy(Comparator)} with {@link Comparator#comparing(Function)}:
+     * {@code Collectors.minBy(Comparator.comparing(projection))}.
      */
+    @Deprecated(since = "2.0")
     public static <T, Y extends Comparable<? super Y>> Collector<T, ?, Optional<T>> minBy(Function<? super T, ? extends Y> projection) {
         Objects.requireNonNull(projection, "projection must not be null");
-        return minBy(projection, Comparable::compareTo);
+        return Collectors.minBy(Comparator.comparing(projection));
     }
 
     /**
@@ -72,7 +81,10 @@ public final class CollectorUtils {
      * @param <T> The type of each item.
      * @param <Y> The type of the projected value to compare on.
      * @return The collector.
+     * @deprecated Use {@link Collectors#minBy(Comparator)} with {@link Comparator#comparing(Function, Comparator)}:
+     * {@code Collectors.minBy(Comparator.comparing(projection, comparator))}.
      */
+    @Deprecated(since = "2.0")
     public static <T, Y> Collector<T, ?, Optional<T>>
     minBy(Function<? super T, ? extends Y> projection, Comparator<? super Y> comparator) {
         Objects.requireNonNull(projection, "projection must not be null");

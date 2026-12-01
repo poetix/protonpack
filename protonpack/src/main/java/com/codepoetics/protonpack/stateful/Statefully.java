@@ -102,7 +102,10 @@ public final class Statefully {
      * @param input The input stream.
      * @param <T> The type of the items.
      * @return The stream of indexed items.
+     * @deprecated Use {@link com.codepoetics.protonpack.StreamUtils#zipWithIndex(Stream)}, which gives the same
+     * result.
      */
+    @Deprecated(since = "2.0")
     public static <T extends @Nullable Object> Stream<Indexed<T>> index(Stream<? extends T> input) {
         Objects.requireNonNull(input, "input must not be null");
         return Statefully.transform(

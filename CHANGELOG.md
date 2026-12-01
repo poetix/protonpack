@@ -57,7 +57,7 @@ changed to match (for example `forEach(Consumer<? super T>)`).
 
 ### Deprecated
 
-These forward to JDK methods:
+These duplicate JDK methods, or in the case of `Statefully.index` another protonpack method:
 
 | Deprecated | Use instead |
 | --- | --- |
@@ -65,6 +65,9 @@ These forward to JDK methods:
 | `StreamUtils.skipWhile` | `Stream.dropWhile` |
 | `StreamUtils.ofSingleNullable`, `StreamUtils.streamNullable` | `Stream.ofNullable` |
 | `StreamUtils.stream(Optional)` | `Optional.stream()` |
+| `CollectorUtils.maxBy(projection)`, `CollectorUtils.minBy(projection)` | `Collectors.maxBy(Comparator.comparing(projection))`, `Collectors.minBy(...)` |
+| `CollectorUtils.maxBy(projection, comparator)`, `CollectorUtils.minBy(projection, comparator)` | `Collectors.maxBy(Comparator.comparing(projection, comparator))`, `Collectors.minBy(...)` |
+| `Statefully.index` | `StreamUtils.zipWithIndex` |
 
 The `StreamUtils` take and skip methods always return a sequential stream, even from a parallel source (as in 1.x).
 The JDK methods keep a parallel stream parallel.
