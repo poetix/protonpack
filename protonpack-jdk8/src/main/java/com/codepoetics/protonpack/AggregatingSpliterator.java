@@ -1,0 +1,68 @@
+package com.codepoetics.protonpack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Spliterator;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
+
+
+class AggregatingSpliterator<I> implements Spliterator<List<I>> {
+
+    private final Spliterator<I> source;
+    private final BiPredicate<List<I>, I> condition;
+    private boolean wasSameSlide = false;
+
+    private List<I> currentSlide = new ArrayList<>();
+
+    AggregatingSpliterator(Spliterator<I> source, BiPredicate<List<I>, I> predicate) {
+        this.source = source;
+        this.condition = predicate;
+    }
+
+    @Override
+    public boolean tryAdvance(Consumer<? super List<I>> action) {
+        boolean hadElements;
+        do {
+            hadElements = source.tryAdvance(curElem -> {
+                        wasSameSlide = isSameSlide(curElem);
+                        if(!wasSameSlide) {
+                            action.accept(currentSlide);
+                            currentSlide = new ArrayList<>();
+                        }
+                        currentSlide.add(curElem);
+                    }
+            );
+        } while (wasSameSlide && hadElements);
+
+        if (!hadElements && !currentSlide.isEmpty()) {
+            action.accept(currentSlide);
+            currentSlide = new ArrayList<>();
+        }
+        return hadElements;
+    }
+
+    private boolean isSameSlide(I curEl) {
+        return currentSlide.isEmpty() || condition.test(currentSlide, curEl);
+    }
+
+    @Override
+    public Spliterator<List<I>> trySplit() {
+        return null;
+    }
+
+    @Override
+    public long estimateSize() {
+        return source.estimateSize();
+    }
+
+    /**
+     * Each list is a new non-null object, so only the source's order and distinctness carry over. SORTED does not:
+     * lists of sorted items are not reliably in lexicographic order (e.g. [1, 1] then [1]).
+     */
+    @Override
+    public int characteristics() {
+        return (source.characteristics() & (Spliterator.ORDERED | Spliterator.DISTINCT | Spliterator.IMMUTABLE))
+                | Spliterator.NONNULL;
+    }
+}

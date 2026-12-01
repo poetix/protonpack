@@ -1,31 +1,76 @@
 protonpack
 ==========
 
-[![Maven Central](https://img.shields.io/maven-central/v/com.codepoetics/protonpack.svg)](http://search.maven.org/#search%7Cga%7C1%7Cprotonpack)
-[![Build Status](https://travis-ci.org/poetix/protonpack.svg?branch=master)](https://travis-ci.org/poetix/protonpack)
+[![Maven Central](https://img.shields.io/maven-central/v/com.codepoetics/protonpack.svg)](https://central.sonatype.com/artifact/com.codepoetics/protonpack)
+[![build](https://github.com/poetix/protonpack/actions/workflows/build.yml/badge.svg)](https://github.com/poetix/protonpack/actions/workflows/build.yml)
 
-A small collection of ```Stream``` utilities for Java 8. Protonpack provides the following:
+A small collection of `Stream` utilities for Java. Protonpack provides the following:
 
-* ```takeWhile``` and ```takeUntil```
-* ```skipWhile``` and ```skipUntil```
-* ```zip``` and ```zipWithIndex```
-* ```unfold```
-* ```MapStream```
-* ```aggregate```
-* ```Streamable<T>```
-* ```unique``` collector
+* `takeWhile` and `takeUntil`
+* `skipWhile` and `skipUntil`
+* `zip` and `zipWithIndex`
+* `unfold`
+* `windowed`, `aggregate` and `groupRuns`
+* `interleave` and `merge`
+* `MapStream`
+* `Streamable<T>`
+* `unique` and `CompletableFuture` collectors
+* stateful traversal with `StateMachine`s
 
 For full API documentation, see (http://poetix.github.io/protonpack).
 
-Available from Maven Central:
+## Which artifact?
+
+Protonpack 2.0 is published as three artifacts. The first two have the same packages and API, so you can switch
+between them without changing code.
+
+| Artifact | Runs on | What it is |
+|---|---|---|
+| `protonpack` | Java 17+ | Main artifact. Written in modern Java (records, sealed types) and delegates to JDK stream operations where they exist. A named JPMS module, `com.codepoetics.protonpack`. |
+| `protonpack-jdk8` | Java 8+ | The same API, compiled for Java 8. Use this if you still need to support Java 8–16. |
+| `protonpack-gatherers` | Java 25+ | Protonpack's operations as [Stream Gatherers](https://openjdk.org/jeps/485), so they can go in the middle of a pipeline. Depends on `protonpack`. |
 
 ```xml
 <dependency>
     <groupId>com.codepoetics</groupId>
-    <artifactId>protonpack</artifactId>
-    <version>1.16</version>
+    <artifactId>protonpack</artifactId>       <!-- or protonpack-jdk8, or protonpack-gatherers -->
+    <version>2.0</version>
 </dependency>
 ```
+
+### Upgrading from 1.x
+
+* On Java 8–16: depend on `protonpack-jdk8` instead of `protonpack`. Nothing else changes.
+* On Java 17+: bump `protonpack` to 2.0. Code that compiled against 1.x should compile and run unchanged
+  (the 1.x test suite runs against both artifacts). The differences:
+  * `Indexed`, `TaggedValue` and `Transition` are now records. The `getX()` accessors are still there, and
+    the record accessors (`index()`, `value()`, ...) have been added.
+  * `Seq` is a sealed interface, so you can no longer implement it yourself.
+  * `MapStream.takeWhile` and `MapStream.dropWhile` return a `MapStream`.
+  * `StreamUtils.unfold` no longer calls the generator one extra time ahead of the element being consumed.
+
+## Gatherers (Java 25+)
+
+`protonpack-gatherers` provides `StreamGatherers`, which you use with `Stream.gather`:
+
+```java
+List<List<Integer>> runs = Stream.of(1, 1, 2, 3, 3)
+        .map(i -> i * 10)
+        .gather(StreamGatherers.groupRuns())
+        .toList();  // [[10, 10], [20], [30, 30]]
+
+List<Indexed<String>> indexed = names.stream()
+        .filter(name -> !name.isBlank())
+        .gather(StreamGatherers.zipWithIndex())
+        .toList();
+```
+
+Available: `takeWhileInclusive`, `takeUntil`, `takeUntilInclusive`, `skipWhileInclusive`, `skipUntil`,
+`skipUntilInclusive`, `windowed`, `aggregate`, `aggregateOnListCondition`, `groupRuns`, `zipWithIndex` and
+`stateful` (runs a `StateMachine`). Each behaves like the `StreamUtils` method of the same name. For plain
+`takeWhile`/`skipWhile` use `Stream.takeWhile`/`Stream.dropWhile`, and for fixed-size `aggregate` use
+`Gatherers.windowFixed`. Operations that combine several streams (`zip`, `interleave`, `merge`) can't be
+gatherers and stay in `StreamUtils`.
 
 ## takeWhile
 
@@ -90,7 +135,7 @@ Transforms a source type into a stream
 
 `stream(Optional<T> optional):`
 ```java
-Stream<Item> items = idStream.flatMap(id -> StreamUtils.stream(fetchItem(id));
+Stream<Item> items = idStream.flatMap(id -> StreamUtils.stream(fetchItem(id)));
 ```
 
 ## Streamable<T>
@@ -125,3 +170,33 @@ assertThat(
                 .get(),
         contains(2, 4, 6));
 ```
+
+## Building
+
+The build needs Maven 3.9+ and JDK 17 or later. With JDK 25 or later it also builds `protonpack-gatherers`.
+
+```sh
+mvn verify
+```
+
+Each module's tests run on the JDK that runs Maven unless you say otherwise. To test each artifact on the
+oldest Java it supports, point the tests at those JVMs:
+
+```sh
+mvn verify -Dprotonpack-jdk8.test.jvm=/path/to/jdk8/bin/java -Dprotonpack.test.jvm=/path/to/jdk17/bin/java
+```
+
+`protonpack-jdk8` holds the shared test suite (Java 8 source). The `protonpack` module runs that suite against its own
+classes, so the two artifacts stay API- and binary-compatible. Tests for the newer API live in each module.
+
+## Releasing
+
+Releases go to Maven Central through the [Central Portal](https://central.sonatype.com/). Build them with JDK 25+,
+so that every module is included:
+
+```sh
+mvn -Prelease deploy
+```
+
+You need a `central` server entry holding a Portal user token in `~/.m2/settings.xml`, and a GPG key for signing.
+Deployments are uploaded but not published automatically: check them and publish from the Portal.

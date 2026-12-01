@@ -1,0 +1,44 @@
+package com.codepoetics.protonpack.stateful;
+
+/**
+ * A value tagged with the state a {@link TaggingStateMachine} was in after receiving it.
+ * @param tag The tag.
+ * @param value The tagged value.
+ * @param <S> The type of the tag.
+ * @param <T> The type of the value.
+ */
+public record TaggedValue<S, T>(S tag, T value) {
+
+  /**
+   * Tag a value.
+   * @param tag The tag.
+   * @param value The value to tag.
+   * @param <S> The type of the tag.
+   * @param <T> The type of the value.
+   * @return The tagged value.
+   */
+  public static <S, T> TaggedValue<S, T> of(S tag, T value) {
+    return new TaggedValue<>(tag, value);
+  }
+
+  /**
+   * Bean-style accessor, kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * @return The tag.
+   */
+  public S getTag() {
+    return tag;
+  }
+
+  /**
+   * Bean-style accessor, kept for compatibility with protonpack 1.x and protonpack-jdk8.
+   * @return The tagged value.
+   */
+  public T getValue() {
+    return value;
+  }
+
+  @Override
+  public String toString() {
+    return String.format("Tagged(%s, %s)", tag, value);
+  }
+}
