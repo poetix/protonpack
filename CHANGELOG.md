@@ -118,7 +118,7 @@ The JDK methods keep a parallel stream parallel.
   25 and runs the `protonpack` tests on 17.
 * Releases go to Maven Central through the Central Portal (`mvn -Prelease deploy`).
 
-## 1.17 (unreleased)
+## 1.17
 
 For Java 8-16. Maintained on the [`1.x` branch](https://github.com/poetix/protonpack/tree/1.x), with the same
 coordinates as 2.0: `com.codepoetics:protonpack:1.17`. It is the 1.16 code plus:
@@ -130,3 +130,8 @@ coordinates as 2.0: `com.codepoetics:protonpack:1.17`. It is the 1.16 code plus:
 * The `NonUniqueValueException` message typo fix.
 * The `Seq.of(Stream)` fix for parallel streams.
 * The `Seq.equals` and `Seq.hashCode` stack overflow fix.
+* The `Statefully.findLastMatching` null-item check.
+* `zipWithIndex` no longer closes its source stream twice.
+* `ListSelector` and `StreamUtils.interleaveBy`, the fix for [#43](https://github.com/poetix/protonpack/issues/43).
+
+The full list is in the [1.x changelog](https://github.com/poetix/protonpack/blob/1.x/CHANGELOG.md).
